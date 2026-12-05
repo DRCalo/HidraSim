@@ -816,6 +816,41 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     } // end truth leak box
 
 
+    //Backscattering disc
+    G4VPhysicalVolume* truthFrontPV = nullptr;
+    if(BackscatterIn)
+    {
+        G4double B_leakradint = 0.;
+        G4double B_leakradout = sqrt(caloBoxX*caloBoxX + caloBoxY*caloBoxY); //+ 5.*cm;
+        G4double B_disc_th = 20.*mm;      // Very thin, just to check
+
+        G4VSolid* truthLeakFront = new G4Tubs("truthLeakFront",
+                                                B_leakradint,
+                                                B_leakradout,
+                                                B_disc_th/2.,
+                                                0.,
+                                                2.*M_PI*rad);
+
+        G4LogicalVolume* truthLeakFrontLV = new G4LogicalVolume(truthLeakFront,
+                                                                defaultMaterial,
+                                                                "truthLeakFront");
+        G4VisAttributes* LkVisAttB = new G4VisAttributes(G4Colour(0.0,0.4,0.0)); //green
+        LkVisAttB->SetVisibility(true);
+        LkVisAttB->SetForceWireframe(true);
+        LkVisAttB->SetForceSolid(true);                                                        
+        truthLeakFrontLV->SetVisAttributes(invisibleAttr); 
+
+        // distance on calorimeter axis, same rotation and shift as the calorimeter
+        // I'm rotating it along with the calorimeter, though it could be better for it to be fixed
+        G4Transform3D transformFront = transform * G4Translate3D(0., 0., -(caloBoxZ + B_disc_th/2. + 2.*mm));
+
+        truthFrontPV = new G4PVPlacement(transformFront, truthLeakFrontLV, "truthLeakFront",
+                                    worldLV, false, 0, fCheckOverlaps);                 
+
+
+    } //End of BackscatteringCounter
+
+
 
 
 
