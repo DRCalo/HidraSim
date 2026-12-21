@@ -73,8 +73,10 @@ The parameters controlling the simulated detector response are not stored in the
 
 | Variable | Units | Description |
 | --- | --- | --- |
-| `EnergyScin` | MeV | Total energy deposited in scintillating fibers by ionizing charged particles with non-zero step length. It is accumulated step-by-step in scintillating fiber volumes before converting the signal to p.e. |
-| `EnergyCher` | MeV | Total energy deposited in Cherenkov fiber volumes. It is accumulated step-by-step in Cherenkov fiber volumes. |
+| `AllScintFibers_EnergyDepTotal` | MeV | Total deposit in all scintillating fiber cores and claddings, before Birks correction. Deposits from optical photon tracks are excluded. |
+| `AllScintFibers_EnergyDepIonizing` | MeV | Ionizing component of the same deposit, calculated as total minus non-ionizing deposit. |
+| `AllCherFibers_EnergyDepTotal` | MeV | Total deposit in all Cherenkov fiber cores and claddings. Deposits from optical photon tracks are excluded. |
+| `AllCherFibers_EnergyDepIonizing` | MeV | Ionizing component of the same deposit, calculated as total minus non-ionizing deposit. |
 | `NofPMTCherDet` | p.e. | Total Cherenkov signal detected in PMT-readout towers. It is the event sum of all entries in `VecCPMT`. |
 | `NofPMTScinDet` | p.e. | Total scintillation signal detected in PMT-readout towers. It is the event sum of all entries in `VecSPMT`. |
 | `EnergyDepCalo` | MeV | Energy deposited in the calorimeter. It is the sum of `VecTowerE` (steel tubes, fiber cladding and core of all towers) plus the energy deposited in the air of the calorimeter structure (gaps between the tubes inside the modules and the `Calorimeter`/`CalorimeterBox` envelopes; about 0.5 MeV for a 20 GeV electron). The world volume, preshower volumes, leakage counters (`leakbox`), truth-leakage absorber volumes, and the backscattering detector plane (`truthLeakFront`) are excluded. Invisible energy and energy escaping the detector (see `EscapedEnergyl`, `EscapedEnergyd`, `BackscatterEnergy`) are not included. |

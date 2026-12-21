@@ -120,11 +120,22 @@ void DREMTubesSteppingAction::AuxSteppingAction( const G4Step* step ) {
         }
     }
 
-    if ( volume->GetName() == "Clad_S_fiber" ||
-         volume->GetName() == "Core_S_fiber" ||
-	 volume->GetName() == "Abs_Scin_fiber"  ||
-	 volume->GetName() == "Clad_C_fiber" ||
-	 volume->GetName() == "Core_C_fiber" ||
+    // Score fiber deposits before the fast readout applies its step selection.
+    const auto& volumeName = volume->GetName();
+    const bool isScinFiber = volumeName == "Core_S_fiber" || volumeName == "Clad_S_fiber";
+    const bool isCherFiber = volumeName == "Core_C_fiber" || volumeName == "Clad_C_fiber";
+    if ( (isScinFiber || isCherFiber) &&
+         step->GetTrack()->GetDefinition() != G4OpticalPhoton::Definition() ) {
+        const auto ionizing = edep - step->GetNonIonizingEnergyDeposit();
+        if (isScinFiber) {
+            fEventAction->AddScinFiberDeposit(edep, ionizing);
+        } else {
+            fEventAction->AddCherFiberDeposit(edep, ionizing);
+        }
+    }
+
+    if ( isScinFiber || isCherFiber ||
+         volume->GetName() == "Abs_Scin_fiber" ||
          volume->GetName() == "Abs_Cher_fiber"  ) {
         fEventAction->AddVecTowerE(fDetConstruction->GetTowerID(step->GetPreStepPoint()->GetTouchableHandle()->GetCopyNumber(3)),
 				  edep );
@@ -173,7 +184,6 @@ void DREMTubesSteppingAction::SlowSteppingAction( const G4Step* step ){
     std::poisson_distribution<int> scin_distribution(0.008); 
     std::poisson_distribution<int> cher_distribution(0.25);
     
-    G4double energydeposited = step->GetTotalEnergyDeposit();
     G4VPhysicalVolume* PreStepVolume 
         = step->GetPreStepPoint()->GetTouchableHandle()->GetVolume();
 
@@ -181,14 +191,6 @@ void DREMTubesSteppingAction::SlowSteppingAction( const G4Step* step ){
     std::string S_fiber = "S_fiber";
     std::string C_fiber = "C_fiber";
     Fiber = PreStepVolume->GetName(); //name of current step fiber
-
-    if ( strstr( Fiber.c_str(), S_fiber.c_str() ) ) { //scintillating fiber
-        fEventAction->AddScin(energydeposited); 
-    }
-
-    if ( strstr( Fiber.c_str(), C_fiber.c_str() ) ) { //Cherenkov fiber
-        fEventAction->AddCher(energydeposited);
-    }
 
     G4String particlename = step->GetTrack()->GetDefinition()->GetParticleName();
 
@@ -291,7 +293,6 @@ void DREMTubesSteppingAction::FastSteppingAction( const G4Step* step ) {
         
         TowerID = fDetConstruction->GetTowerID(step->GetPreStepPoint()->GetTouchableHandle()->GetCopyNumber(3));
         SiPMTower=fDetConstruction->GetSiPMTower(TowerID);
-        fEventAction->AddScin(edep);
 
         // two smearing functions, to separate SiPM responses to PMT ones
         // smear signal
@@ -317,8 +318,6 @@ void DREMTubesSteppingAction::FastSteppingAction( const G4Step* step ) {
 
     if ( strstr( Fiber.c_str(), C_fiber.c_str() ) ) //Cherenkov fiber/tube
     { 
-
-        fEventAction->AddCher(edep);
 
         if ( step->GetTrack()->GetParticleDefinition() == G4OpticalPhoton::Definition() )
         {

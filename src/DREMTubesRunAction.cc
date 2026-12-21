@@ -76,8 +76,10 @@ DREMTubesRunAction::DREMTubesRunAction( DREMTubesEventAction* eventAction )
 
     //Energy deposited (truth level)
     addD("EnergyDepCalo");
-    addD("EnergyScin");
-    addD("EnergyCher");
+    addD("AllScintFibers_EnergyDepTotal");
+    addD("AllScintFibers_EnergyDepIonizing");
+    addD("AllCherFibers_EnergyDepTotal");
+    addD("AllCherFibers_EnergyDepIonizing");
     addD("PSEnergy");
     
     //Backscattering

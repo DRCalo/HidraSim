@@ -34,8 +34,11 @@ class DREMTubesEventAction : public G4UserEventAction {
         virtual void  BeginOfEventAction(const G4Event* event);
         virtual void    EndOfEventAction(const G4Event* event);
 
-        void AddScin(G4double de);//Add energy in scintillating fibers
-        void AddCher(G4double de);//Add energy in Cherenkov fibers
+        // Physical deposits for the All*Fibers branches, summed over cores and
+        // claddings. Neutral particles contribute, except optical photons.
+        // Ionizing is the total deposit minus the non-ionizing deposit.
+        void AddScinFiberDeposit(G4double total, G4double ionizing);
+        void AddCherFiberDeposit(G4double total, G4double ionizing);
         void Addenergy(G4double de);//Add energy depositedin calo
         void SavePrimaryPDGID(G4int pdgid);
         void SavePrimaryXY(G4double x, G4double y);
@@ -84,8 +87,10 @@ class DREMTubesEventAction : public G4UserEventAction {
     //
 
     private:
-        G4double  EnergyScin; //Energy in scintillating fibers
-        G4double  EnergyCher; //Energy in Cherenkov fibers
+        G4double  ScinFiberTotal = 0.;
+        G4double  ScinFiberIonizing = 0.;
+        G4double  CherFiberTotal = 0.;
+        G4double  CherFiberIonizing = 0.;
         G4int     NofCherDet; //Number of Cherenkov p.e. detected
     	G4int     NofScinDet; //Number of Scintillating p.e. detected
         G4double  EnergyDepCalo;  //Energy deposited in the calorimeter (tubes + air of its structure; no invisible energy)
@@ -173,12 +178,14 @@ inline void DREMTubesEventAction::AddVecLeakCounter(G4int LCID, G4double de) {
     VecLeakCounter.at(LCID) += de;
 }
 
-inline void DREMTubesEventAction::AddScin(G4double de){
-    EnergyScin += de;
+inline void DREMTubesEventAction::AddScinFiberDeposit(G4double total, G4double ionizing){
+    ScinFiberTotal += total;
+    ScinFiberIonizing += ionizing;
 }
 
-inline void DREMTubesEventAction::AddCher(G4double de){
-    EnergyCher += de;
+inline void DREMTubesEventAction::AddCherFiberDeposit(G4double total, G4double ionizing){
+    CherFiberTotal += total;
+    CherFiberIonizing += ionizing;
 }
 
 inline void DREMTubesEventAction::Addenergy(G4double de){
