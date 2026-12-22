@@ -91,7 +91,7 @@ The parameters controlling the simulated detector response are not stored in the
 
 ### Vector event variables
 
-The vector lengths depend on the geometry selected in `include/DREMTubesGeoPar.hh`. The parameters used by the output vectors are:
+The vector lengths depend on the layout selected with `/tbgeo/geometry`. The layout presets are defined in `include/DREMTubesGeometry.hh`.
 
 | Geometry parameter | Description |
 | --- | --- |
@@ -125,6 +125,26 @@ The vector lengths depend on the geometry selected in `include/DREMTubesGeoPar.h
 
 <!--How to:-->
 ## How to
+
+### Select the calorimeter layout
+
+Macros without a layout command use `tb26`. To reproduce the layout used
+before macro selection was introduced, select `tb25` before `/run/initialize`:
+
+```text
+/tbgeo/geometry tb25
+/run/initialize
+```
+
+| Layout | Active towers | SiPM towers |
+| --- | ---: | ---: |
+| `tb21` | 9 | 1 |
+| `Hidra84Towers` (original, with 90° module rotation) | 84 | 10 |
+| `tb24` | 36 | 3 |
+| `tb25` | 70 | 8 |
+| `tb26` (default) | 80 | 10 |
+
+The layout determines the tower IDs, SiPM channel ordering, ROOT vector sizes and CSV geometry maps. Set the beam position and any platform shifts or rotations for the chosen layout in the same macro.
 
 ### Rotate and shift calorimeter
 Note: the test-beam simulated platform can be shifted in x and y directions as in the actual configuration. The platform can also rotate around its center (the horizontal rotation). The housing containing the calorimeter can the lifted up from its back side creating a spin around its front face (the vertical rotation). By default, such parameters are set to zero. They are configurable via the UI macro card before the run is initialized as:

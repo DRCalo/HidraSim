@@ -31,6 +31,7 @@
 #include <cmath>
 // include file with geometry of module
 #include "HidraGeo.h"
+#include "../include/DREMTubesGeometry.hh"
 
 
 // Scintillator on even rows (start from 0), Cerenkov on uneven rows
@@ -38,39 +39,33 @@
 // need to know fiber type to distinguish global row
 const unsigned int grouping = 8;
 
-bool IsSiPMModule(int moduleID)
+double ModuleCenterX(int moduleID, const int modcol[], const DREMTubesGeometry& geometry)
 {
-  for(int i=0; i<NoModulesSiPM; i++){
-    if(SiPMMod[i] == moduleID) return true;
-  }
-  return false;
+  return dtubeX*NofFiberscolumn*((geometry.moduleColumns-1.0)/2.0 - modcol[moduleID]);
 }
 
-double ModuleCenterX(int moduleID, int modcol[])
+double ModuleCenterY(int moduleID, const int modrow[], const DREMTubesGeometry& geometry)
 {
-  return dtubeX*NofFiberscolumn*((NofmodulesX-1.0)/2.0 - modcol[moduleID]);
+  return dtubeY*NofFibersrow*(modrow[moduleID] - (geometry.moduleRows-1.0)/2.0);
 }
 
-double ModuleCenterY(int moduleID, int modrow[])
-{
-  return dtubeY*NofFibersrow*(modrow[moduleID] - (NofmodulesY-1.0)/2.0);
-}
-
-bool IsInsideModuleCell(double x, double y, int moduleID, int modcol[], int modrow[])
+bool IsInsideModuleCell(double x, double y, int moduleID, const int modcol[], const int modrow[],
+                        const DREMTubesGeometry& geometry)
 {
   const double pitchX = dtubeX*NofFiberscolumn;
   const double pitchY = dtubeY*NofFibersrow;
-  const double centerX = ModuleCenterX(moduleID, modcol);
-  const double centerY = ModuleCenterY(moduleID, modrow);
+  const double centerX = ModuleCenterX(moduleID, modcol, geometry);
+  const double centerY = ModuleCenterY(moduleID, modrow, geometry);
 
   return (std::abs(x - centerX) < pitchX/2.0) &&
          (std::abs(y - centerY) < pitchY/2.0);
 }
 
-bool IsInsideAnySiPMModuleCell(double x, double y, int modcol[], int modrow[])
+bool IsInsideAnySiPMModuleCell(double x, double y, const int modcol[], const int modrow[],
+                               const DREMTubesGeometry& geometry)
 {
-  for(int i=0; i<NoModulesSiPM; i++){
-    if(IsInsideModuleCell(x, y, SiPMMod[i], modcol, modrow)) return true;
+  for(const int towerId : geometry.sipmTowerIds){
+    if(IsInsideModuleCell(x, y, towerId, modcol, modrow, geometry)) return true;
   }
   return false;
 }
@@ -85,23 +80,25 @@ std::string MakeEventDisplayName(const std::string& prefix, unsigned int entry)
 TH2F* CreateHybridEventDisplay(const std::string& name,
                                const std::string& title,
                                double detectorExtentX,
-                               double detectorExtentY)
+                               double detectorExtentY,
+                               const DREMTubesGeometry& geometry)
 {
   return new TH2F(name.c_str(), title.c_str(),
-                  NofmodulesX*NofFiberscolumn/grouping, -detectorExtentX, detectorExtentX,
-                  NofmodulesY*NofFibersrow, -detectorExtentY, detectorExtentY);
+                  geometry.moduleColumns*NofFiberscolumn/grouping, -detectorExtentX, detectorExtentX,
+                  geometry.moduleRows*NofFibersrow, -detectorExtentY, detectorExtentY);
 }
 
-void FillTowerPatch(TH2F* hist, int moduleID, int modcol[], int modrow[], double content)
+void FillTowerPatch(TH2F* hist, int moduleID, const int modcol[], const int modrow[], double content,
+                    const DREMTubesGeometry& geometry)
 {
   if(!hist) return;
 
   const double pitchX = dtubeX*NofFiberscolumn;
   const double pitchY = dtubeY*NofFibersrow;
-  const double towerXMin = ModuleCenterX(moduleID, modcol) - pitchX/2.0;
-  const double towerXMax = ModuleCenterX(moduleID, modcol) + pitchX/2.0;
-  const double towerYMin = ModuleCenterY(moduleID, modrow) - pitchY/2.0;
-  const double towerYMax = ModuleCenterY(moduleID, modrow) + pitchY/2.0;
+  const double towerXMin = ModuleCenterX(moduleID, modcol, geometry) - pitchX/2.0;
+  const double towerXMax = ModuleCenterX(moduleID, modcol, geometry) + pitchX/2.0;
+  const double towerYMin = ModuleCenterY(moduleID, modrow, geometry) - pitchY/2.0;
+  const double towerYMax = ModuleCenterY(moduleID, modrow, geometry) + pitchY/2.0;
 
   const int firstXBin = std::max(1, hist->GetXaxis()->FindBin(towerXMin + 1.e-9));
   const int lastXBin = std::min(hist->GetNbinsX(), hist->GetXaxis()->FindBin(towerXMax - 1.e-9));
@@ -112,21 +109,22 @@ void FillTowerPatch(TH2F* hist, int moduleID, int modcol[], int modrow[], double
     for(int ybin=firstYBin; ybin<=lastYBin; ybin++){
       const double x = hist->GetXaxis()->GetBinCenter(xbin);
       const double y = hist->GetYaxis()->GetBinCenter(ybin);
-      if(IsInsideAnySiPMModuleCell(x, y, modcol, modrow)) continue;
+      if(IsInsideAnySiPMModuleCell(x, y, modcol, modrow, geometry)) continue;
       hist->SetBinContent(xbin, ybin, content);
     }
   }
 }
 
-void GetSiPMcoordinate(int TowID, int rowID, int colID_original, double &SiPM_X, double &SiPM_Y, std::string fiber, unsigned int grouping, int modcol_sipm, int modrow_sipm)
+void GetSiPMcoordinate(int TowID, int rowID, int colID_original, double &SiPM_X, double &SiPM_Y, std::string fiber, unsigned int grouping, int modcol_sipm, int modrow_sipm,
+                       const DREMTubesGeometry& geometry)
 {
 
     // Calculate tower offsets based on the actual column and row positions of the SiPM module
     // Module spacing in detector: X = dtubeX*NofFiberscolumn, Y = dtubeY*NofFibersrow
-    // Placement follows: m_x = dtubeX*NofFiberscolumn*((NofmodulesX-1)/2 - column)
-    //                   m_y = dtubeY*NofFibersrow*(row - (NofmodulesY-1)/2)
-    double TowerOffsetX = dtubeX*NofFiberscolumn*((NofmodulesX-1.0)/2.0 - modcol_sipm);
-    double TowerOffsetY = dtubeY*NofFibersrow*(modrow_sipm - (NofmodulesY-1.0)/2.0);
+    // Placement follows: m_x = dtubeX*NofFiberscolumn*((geometry.moduleColumns-1)/2 - column)
+    //                   m_y = dtubeY*NofFibersrow*(row - (geometry.moduleRows-1)/2)
+    double TowerOffsetX = dtubeX*NofFiberscolumn*((geometry.moduleColumns-1.0)/2.0 - modcol_sipm);
+    double TowerOffsetY = dtubeY*NofFibersrow*(modrow_sipm - (geometry.moduleRows-1.0)/2.0);
     
     // after grouping, there are nfibercolumns/grouping channels
     unsigned int channel = static_cast<unsigned int>(colID_original/grouping);
@@ -161,11 +159,59 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
 //Open ntuples
   string infile = "../build/"+intup;
   std::cout<<"Using file: "<<infile<<std::endl;
-  char cinfile[infile.size() + 1];
-  strcpy(cinfile, infile.c_str());
-  auto simfile = new TFile(cinfile, "READ");
-  auto *simtree = (TTree*)simfile->Get( "DREMTubesout" );
+  TFile simfile(infile.c_str(), "READ");
+  auto* simtree = simfile.Get<TTree>("DREMTubesout");
+  if (!simtree) {
+    std::cerr << "Cannot read DREMTubesout from " << infile << '\n';
+    return;
+  }
   std::cout << "\n Test 0 ongoing... \n" << std::endl;
+
+  const auto nentries = simtree->GetEntries();
+  std::cout<<"Entries "<<nentries<<std::endl;
+
+//Allocate branch pointers
+  int pdg; simtree->SetBranchAddress( "PrimaryPDGID", &pdg );
+  double venergy; simtree->SetBranchAddress( "PrimaryParticleEnergy", &venergy );
+  double lenergy; simtree->SetBranchAddress( "EscapedEnergyl", &lenergy );
+  double denergy; simtree->SetBranchAddress( "EscapedEnergyd", &denergy );
+  double edep; simtree->SetBranchAddress( "EnergyDepCalo", &edep );
+  double Stot; simtree->SetBranchAddress( "NofPMTScinDet", &Stot );
+  double Ctot; simtree->SetBranchAddress( "NofPMTCherDet", &Ctot );
+  double PSdep; simtree->SetBranchAddress( "PSEnergy", &PSdep );
+  double beamX; simtree->SetBranchAddress( "PrimaryX", &beamX );
+  double beamY; simtree->SetBranchAddress( "PrimaryY", &beamY );
+  vector<double>* TowerE = NULL;
+  simtree->SetBranchAddress( "VecTowerE", &TowerE );
+  vector<double>* SPMT = NULL;
+  simtree->SetBranchAddress( "VecSPMT", &SPMT );
+  vector<double>* CPMT = NULL;
+  simtree->SetBranchAddress( "VecCPMT", &CPMT );
+  vector<double>* SSiPM = NULL;
+  simtree->SetBranchAddress( "VectorSignals", &SSiPM );
+  vector<double>* CSiPM = NULL;
+  simtree->SetBranchAddress( "VectorSignalsCher", &CSiPM );
+
+  const auto matchesLayout = [&](const DREMTubesGeometry& layout) {
+    const auto towerCount = static_cast<std::size_t>(layout.ActiveTowerCount());
+    const auto sipmChannels = layout.SiPMChannelCount();
+    return TowerE && SPMT && CPMT && SSiPM && CSiPM
+        && TowerE->size() == towerCount && SPMT->size() == towerCount && CPMT->size() == towerCount
+        && SSiPM->size() == sipmChannels && CSiPM->size() == sipmChannels;
+  };
+  const auto* layout = DREMTubesGeometry::Find("tb26");
+  if (nentries > 0) {
+    simtree->GetEntry(0);
+    if (!matchesLayout(*layout)) {
+      layout = DREMTubesGeometry::Find("tb25");
+      if (!matchesLayout(*layout)) {
+        std::cerr << "HidraAna expects TB25 or TB26 tower and SiPM vectors.\n";
+        return;
+      }
+    }
+  }
+  const auto& geometry = *layout;
+  std::cout << "Using calorimeter layout " << geometry.name << '\n';
 
   std::ostringstream os;
   os << energy;
@@ -179,12 +225,12 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
 //  build vectors with row and column position of each of
 //  the MiniModules
 //
-  int modcol[NofmodulesX*NofmodulesY];
-  int modrow[NofmodulesX*NofmodulesY];
-  for(int i=0;i<NofmodulesX*NofmodulesY;i++){
-    int row=i/NofmodulesX;
-    int col=i%NofmodulesX;
-    int imod=modflag[i];
+  std::vector<int> modcol(geometry.ActiveTowerCount());
+  std::vector<int> modrow(geometry.ActiveTowerCount());
+  for(int i=0;i<geometry.moduleColumns*geometry.moduleRows;i++){
+    int row=i/geometry.moduleColumns;
+    int col=i%geometry.moduleColumns;
+    int imod=geometry.towerIds[i];
     if(imod>=0){
       modcol[imod]=col;
       modrow[imod]=row;
@@ -201,44 +247,20 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
   auto totdep = new TH1F("totdep", "totdep",100,0.,bmax);
   auto leakene = new TH1F("leakene", "leakene",100,0.,0.1);
   auto chidist = new TH1F("chidist", "chidist",100,0.,1.);
-  auto mapcalo  = new TH2F("mapcalo", "mapcalo",NofmodulesX,0.,NofmodulesX,NofmodulesY,0.,NofmodulesY);
+  auto mapcalo  = new TH2F("mapcalo", "mapcalo",geometry.moduleColumns,0.,geometry.moduleColumns,geometry.moduleRows,0.,geometry.moduleRows);
   auto CaloCoordinatesMap = new TH2F("CaloCoordinatesMap", "Calo Coordinates Map; X [mm]; Y [mm]", 
-                                     NofmodulesX, -dtubeX*NofFiberscolumn*(NofmodulesX/2.0), dtubeX*NofFiberscolumn*(NofmodulesX/2.0),
-                                     NofmodulesY, -dtubeY*NofFibersrow*(NofmodulesY/2.0), dtubeY*NofFibersrow*(NofmodulesY/2.0));
-  auto SipmMapS = new TH2F("SipmMapS", "SipmS; Col; Row", NofmodulesX*NofFiberscolumn, 0, NofmodulesX*NofFiberscolumn, NofmodulesY*NofFibersrow/2, 0, NofmodulesY*NofFibersrow);
-  auto SipmMapC = new TH2F("SipmMapC", "SipmC; Col; Row", NofmodulesX*NofFiberscolumn, 0, NofmodulesX*NofFiberscolumn, NofmodulesY*NofFibersrow/2, 0, NofmodulesY*NofFibersrow);
+                                     geometry.moduleColumns, -dtubeX*NofFiberscolumn*(geometry.moduleColumns/2.0), dtubeX*NofFiberscolumn*(geometry.moduleColumns/2.0),
+                                     geometry.moduleRows, -dtubeY*NofFibersrow*(geometry.moduleRows/2.0), dtubeY*NofFibersrow*(geometry.moduleRows/2.0));
+  auto SipmMapS = new TH2F("SipmMapS", "SipmS; Col; Row", geometry.moduleColumns*NofFiberscolumn, 0, geometry.moduleColumns*NofFiberscolumn, geometry.moduleRows*NofFibersrow/2, 0, geometry.moduleRows*NofFibersrow);
+  auto SipmMapC = new TH2F("SipmMapC", "SipmC; Col; Row", geometry.moduleColumns*NofFiberscolumn, 0, geometry.moduleColumns*NofFiberscolumn, geometry.moduleRows*NofFibersrow/2, 0, geometry.moduleRows*NofFibersrow);
 
   // Front view histograms: X-Y coordinates of the fiber hits as seen from +z looking towards detector
-  double detectorExtentX = dtubeX * NofFiberscolumn * NofmodulesX / 2.0;
-  double detectorExtentY = dtubeY * NofFibersrow * NofmodulesY / 2.0;
+  double detectorExtentX = dtubeX * NofFiberscolumn * geometry.moduleColumns / 2.0;
+  double detectorExtentY = dtubeY * NofFibersrow * geometry.moduleRows / 2.0;
 
-  auto SciSiPMCoordinates = new TH2F("SciSiPMCoordinates", "Sci SiPM Coordinates; X [mm]; Y[mm]",  NofmodulesX*NofFiberscolumn/grouping, -detectorExtentX, detectorExtentX, NofmodulesY*NofFibersrow/2, -detectorExtentY, detectorExtentY);
-  auto CerSiPMCoordinates = new TH2F("CerSiPMCoordinates", "Cer SiPM Coordinates; X [mm]; Y[mm]",  NofmodulesX*NofFiberscolumn/grouping, -detectorExtentX, detectorExtentX, NofmodulesY*NofFibersrow/2, -detectorExtentY, detectorExtentY);
+  auto SciSiPMCoordinates = new TH2F("SciSiPMCoordinates", "Sci SiPM Coordinates; X [mm]; Y[mm]",  geometry.moduleColumns*NofFiberscolumn/grouping, -detectorExtentX, detectorExtentX, geometry.moduleRows*NofFibersrow/2, -detectorExtentY, detectorExtentY);
+  auto CerSiPMCoordinates = new TH2F("CerSiPMCoordinates", "Cer SiPM Coordinates; X [mm]; Y[mm]",  geometry.moduleColumns*NofFiberscolumn/grouping, -detectorExtentX, detectorExtentX, geometry.moduleRows*NofFibersrow/2, -detectorExtentY, detectorExtentY);
 
-  int nentries=simtree->GetEntries();
-  std::cout<<"Entries "<<nentries<<std::endl;
-
-//Allocate branch pointers
-  int pdg; simtree->SetBranchAddress( "PrimaryPDGID", &pdg );
-  double venergy; simtree->SetBranchAddress( "PrimaryParticleEnergy", &venergy );
-  double lenergy; simtree->SetBranchAddress( "EscapedEnergyl", &lenergy );
-  double denergy; simtree->SetBranchAddress( "EscapedEnergyd", &denergy );
-  double edep; simtree->SetBranchAddress( "EnergyDepCalo", &edep );
-  double Stot; simtree->SetBranchAddress( "NofPMTScinDet", &Stot );
-  double Ctot; simtree->SetBranchAddress( "NofPMTCherDet", &Ctot );
-  double PSdep; simtree->SetBranchAddress( "PSEnergy", &PSdep );
-  double beamX; simtree->SetBranchAddress( "PrimaryX", &beamX );
-  double beamY; simtree->SetBranchAddress( "PrimaryY", &beamY );
-  vector<double>* TowerE = NULL; 
-  simtree->SetBranchAddress( "VecTowerE", &TowerE );
-  vector<double>* SPMT = NULL; 
-  simtree->SetBranchAddress( "VecSPMT", &SPMT );
-  vector<double>* CPMT = NULL; 
-  simtree->SetBranchAddress( "VecCPMT", &CPMT );
-  vector<double>* SSiPM = NULL; 
-  simtree->SetBranchAddress( "VectorSignals", &SSiPM );
-  vector<double>* CSiPM = NULL; 
-  simtree->SetBranchAddress( "VectorSignalsCher", &CSiPM );
 // 
   double chi=0.38;   
   //double sciPheGeV=217.501;
@@ -260,8 +282,12 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
   double sciphe_raw = 0;
   double cerphe_raw = 0;
 // Loop on events 
-  for( unsigned int i=0; i<simtree->GetEntries(); i++){
+  for (Long64_t i = 0; i < nentries; ++i) {
     simtree->GetEntry(i);
+    if (!matchesLayout(geometry)) {
+      std::cerr << "Unexpected tower or SiPM vector sizes in entry " << i << '\n';
+      return;
+    }
     double ecalo=energy-lenergy/1000;
     const bool writeEventDisplay = (EventDisplayEvery > 0) && (((i + 1) % EventDisplayEvery) == 0);
     TH2F* eventDisplaySci = nullptr;
@@ -275,7 +301,7 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
         MakeEventDisplayName("EventDisplaySci", i),
         sciTitle.str(),
         detectorExtentX,
-        detectorExtentY
+        detectorExtentY, geometry
       );
 
       std::ostringstream cerTitle;
@@ -285,7 +311,7 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
         MakeEventDisplayName("EventDisplayCer", i),
         cerTitle.str(),
         detectorExtentX,
-        detectorExtentY
+        detectorExtentY, geometry
       );
     }
 
@@ -305,13 +331,13 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
       totcer+=cerTowerContent;
       tottow+=TowerE->at(j);
       mapcalo->Fill(modcol[j],modrow[j],TowerE->at(j)/1000/nentries);
-      double towerX = dtubeX * NofFiberscolumn * ((NofmodulesX-1.0)/2.0 - modcol[j]);
-      double towerY = dtubeY * NofFibersrow * (modrow[j] - (NofmodulesY-1.0)/2.0);
+      double towerX = dtubeX * NofFiberscolumn * ((geometry.moduleColumns-1.0)/2.0 - modcol[j]);
+      double towerY = dtubeY * NofFibersrow * (modrow[j] - (geometry.moduleRows-1.0)/2.0);
       CaloCoordinatesMap->Fill(towerX, towerY, TowerE->at(j)/1000/nentries);
 
-      if(writeEventDisplay && !IsSiPMModule(j)){
-        FillTowerPatch(eventDisplaySci, j, modcol, modrow, sciTowerContent);
-        FillTowerPatch(eventDisplayCer, j, modcol, modrow, cerTowerContent);
+      if(writeEventDisplay && geometry.SiPMSlot(j) < 0){
+        FillTowerPatch(eventDisplaySci, j, modcol.data(), modrow.data(), sciTowerContent, geometry);
+        FillTowerPatch(eventDisplayCer, j, modcol.data(), modrow.data(), cerTowerContent, geometry);
       }
     }
 
@@ -324,12 +350,12 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
       unsigned int colID = static_cast<unsigned int>(SiPMID/(NofFibersrow/2));
       unsigned int rowID = 2*static_cast<unsigned int>(SiPMID%(NofFibersrow/2)); 
       // Get actual module ID from SiPM tower index
-      int actual_mod_id = SiPMMod[towID];
+      int actual_mod_id = geometry.sipmTowerIds[towID];
       int modcol_sipm = modcol[actual_mod_id];
       int modrow_sipm = modrow[actual_mod_id];
       // Get coordinate
       double SiPM_X, SiPM_Y;
-      GetSiPMcoordinate(towID, rowID, colID, SiPM_X, SiPM_Y, "S", grouping, modcol_sipm, modrow_sipm);
+      GetSiPMcoordinate(towID, rowID, colID, SiPM_X, SiPM_Y, "S", grouping, modcol_sipm, modrow_sipm, geometry);
       //std::cout << towID << "\tSiPM ID: " << SiPMID << "\tcolID: " << colID << "\trowID: " << rowID << "\tX: " << SiPM_X << "\tY: " << SiPM_Y << std::endl;
       //std::cout << "Tower: " << towID << "\tModule row: " << modrow_sipm << "\tSiPMID: " << SiPMID << "\tColumn: " << colID << "\tRow: " << rowID << "\tTotal row: " << towID*NofFibersrow+rowID << std::endl;
       //SipmMapS->Fill( modcol_sipm*NofFiberscolumn + colID, modrow_sipm*NofFibersrow+rowID, content); 
@@ -351,12 +377,12 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
       unsigned int colID = static_cast<unsigned int>(SiPMID/(NofFibersrow/2));
       unsigned int rowID = 2*static_cast<unsigned int>(SiPMID%(NofFibersrow/2)) + 1; // Cerenkov fibres on odd rows 
       // Get actual module ID from SiPM tower index
-      int actual_mod_id = SiPMMod[towID];
+      int actual_mod_id = geometry.sipmTowerIds[towID];
       int modcol_sipm = modcol[actual_mod_id];
       int modrow_sipm = modrow[actual_mod_id];
       SipmMapC->Fill( modcol_sipm*NofFiberscolumn + colID, modrow_sipm*NofFibersrow+rowID, content); 
       double SiPM_X, SiPM_Y;
-      GetSiPMcoordinate(towID, rowID, colID, SiPM_X, SiPM_Y, "C", grouping, modcol_sipm, modrow_sipm);
+      GetSiPMcoordinate(towID, rowID, colID, SiPM_X, SiPM_Y, "C", grouping, modcol_sipm, modrow_sipm, geometry);
       CerSiPMCoordinates->Fill(SiPM_X, SiPM_Y, content);
       if(writeEventDisplay){
         eventDisplayCer->Fill(SiPM_X, SiPM_Y, content);

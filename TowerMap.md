@@ -40,7 +40,7 @@ exit
 
 - Coordinates are the **module centre** in the **calorimeter-surface frame**, without the
   platform tilt. Units are mm.
-- With the internal 90° module rotation (`irot = true` in `DREMTubesGeoPar.hh`) the module
+- With the internal 90° module rotation (enabled in the `Hidra84Towers` layout) the module
   footprint is rotated too: `module_dx` / `module_dy` are the width / height **after** the
   rotation (i.e. swapped with respect to `irot = false`).
 - `global_row` / `global_col` are **geometric ranks** of the tower centres, origin

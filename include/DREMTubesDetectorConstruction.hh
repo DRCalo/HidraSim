@@ -18,6 +18,7 @@
 #include "G4LogicalVolume.hh"
 #include "G4TwoVector.hh"
 #include "G4ExtrudedSolid.hh"
+#include "G4SystemOfUnits.hh"
 
 //Includers from C++
 //
@@ -25,7 +26,7 @@
 #include <string>
 
 //Include geometrical parameters
-#include "DREMTubesGeoPar.hh"
+#include "DREMTubesGeometry.hh"
 #include "DREMTubesGeoMessenger.hh"
 //Forward declaration
 //
@@ -81,6 +82,9 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         G4int GetTowerID( const G4int& cpno ) const;
         G4int GetSiPMID(const G4int& cpno ) const; 
         G4int GetSiPMTower(const G4int& town ) const;
+        // Layout selection is available before Geant4 initialization.
+        bool SelectGeometry(const G4String& name);
+        const DREMTubesGeometry& GetGeometry() const { return *fGeometry; }
 
         G4double GetXshift() const {return fXshift;};
         G4double GetYshift() const {return fYshift;};
@@ -108,7 +112,6 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
 	std::vector<G4TwoVector> calcmod(double radius, int nrow, int ncol); 
 
     private:
-
         //Mandatory method for Geant4
         //
         G4VPhysicalVolume* DefineVolumes();
@@ -143,6 +146,8 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         //
         DREMTubesGeoMessenger* fGeoMessenger = nullptr;
 
+        const DREMTubesGeometry* fGeometry;
+
         //Parameters selectable via UI
         //
         G4double fXshift{0.}, fYshift{0.}, fVerrot{0.}, fOrzrot{0.};
@@ -169,11 +174,7 @@ inline G4int DREMTubesDetectorConstruction::GetSiPMID( const G4int& cpno ) const
 }
 
 inline G4int DREMTubesDetectorConstruction::GetSiPMTower( const G4int& town ) const {
-    G4int SiPMTower=-1;
-    for(int i=0;i<NoModulesSiPM;i++){
-      if(town==SiPMMod[i])SiPMTower=i;
-    }
-    return SiPMTower;		
+    return GetGeometry().SiPMSlot(town);
 }
 
 //inline const G4VPhysicalVolume* DREMTubesDetectorConstruction::GetLeakCntPV() const {

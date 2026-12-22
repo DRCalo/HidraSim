@@ -29,7 +29,7 @@ DREMTubesActionInitialization::~DREMTubesActionInitialization() {}
 //
 void DREMTubesActionInitialization::BuildForMaster() const {
     
-    auto eventAction = new DREMTubesEventAction;
+    auto eventAction = new DREMTubesEventAction(*fDetConstruction);
     SetUserAction( new DREMTubesRunAction( eventAction ) );
 
 }
@@ -39,7 +39,7 @@ void DREMTubesActionInitialization::BuildForMaster() const {
 void DREMTubesActionInitialization::Build() const {
   
     SetUserAction(new DREMTubesPrimaryGeneratorAction);
-    auto eventAction = new DREMTubesEventAction;
+    auto eventAction = new DREMTubesEventAction(*fDetConstruction);
     SetUserAction(new DREMTubesRunAction( eventAction ));
     SetUserAction(eventAction);
     SetUserAction(new DREMTubesSteppingAction(eventAction, fDetConstruction, fFullOptic));

@@ -34,6 +34,7 @@ class DREMTubesGeoMessenger final : public G4UImessenger {
         //Members
         DREMTubesDetectorConstruction *fDetConstruction;
         G4UIdirectory *fMsgrDirectory;
+        G4UIcmdWithAString *fGeometryCmd;
         G4UIcmdWithADoubleAndUnit *fXshiftcmd;
         G4UIcmdWithADoubleAndUnit *fYshiftcmd;
         G4UIcmdWithADoubleAndUnit *fOrzrotcmd;

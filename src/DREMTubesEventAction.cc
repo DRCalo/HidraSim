@@ -12,6 +12,7 @@
 #include "DREMTubesEventAction.hh"
 #include "DREMTubesRunAction.hh"
 #include "DREMTubesDetectorConstruction.hh"
+#include "DREMTubesGeoPar.hh"
 //Includers from Geant4
 //
 //#include "g4root.hh"
@@ -32,8 +33,9 @@
 
 //Define constructor
 //
-DREMTubesEventAction::DREMTubesEventAction()
+DREMTubesEventAction::DREMTubesEventAction(const DREMTubesDetectorConstruction& detector)
     : G4UserEventAction(),
+    fDetector(detector),
     EnergyScin(0.),
     EnergyCher(0.),
     NofCherDet(0),
@@ -96,18 +98,14 @@ void DREMTubesEventAction::BeginOfEventAction(const G4Event*) {
     BackscatterEnergy = 0.;
     PSEnergy = 0.;
 
-    VectorSignals.clear();
-    VectorSignalsCher.clear();
-    VecSPMT.clear();
-    VecCPMT.clear();
-    VecTowerE.clear();
-    VecLeakCounter.clear();
-
-    VectorSignals.assign(NoFibersTower*NoModulesSiPM, 0.);
-    VectorSignalsCher.assign(NoFibersTower*NoModulesSiPM, 0.);
-    VecSPMT.assign(NoModulesActive, 0.);
-    VecCPMT.assign(NoModulesActive, 0.);
-    VecTowerE.assign(NoModulesActive, 0.);
+    const auto& geometry = fDetector.GetGeometry();
+    const auto sipmChannels = geometry.SiPMChannelCount();
+    const auto activeTowers = geometry.ActiveTowerCount();
+    VectorSignals.assign(sipmChannels, 0.);
+    VectorSignalsCher.assign(sipmChannels, 0.);
+    VecSPMT.assign(activeTowers, 0.);
+    VecCPMT.assign(activeTowers, 0.);
+    VecTowerE.assign(activeTowers, 0.);
     VecLeakCounter.assign(4*NofLeakCounterLayers+1, 0.);
 
 
