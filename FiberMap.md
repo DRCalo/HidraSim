@@ -5,8 +5,7 @@ calorimeter, one row per fiber. It is meant as a lookup table to connect an entr
 output vectors (`VectorSignals` / `VectorSignalsCher`) to the physical fiber that produced
 it: its type, its position, and its indices.
 
-Only fibers belonging to SiPM towers (the towers listed in `SiPMMod[]` in
-`include/DREMTubesGeoPar.hh`) are written. PMT-readout towers are **not** included.
+The map lists the SiPM-readout fibers of the layout selected with `/tbgeo/geometry`.
 
 ## How to produce it
 
@@ -47,7 +46,7 @@ initialization they are rejected with "Illegal application state".
 - Coordinates are given in the **calorimeter-surface frame**, without the test-beam
   platform tilt (`/tbgeo/vertrot`, `/tbgeo/horizrot`), which does not affect the values.
   `x` is horizontal, `y` is vertical, both in **mm**.
-- The internal 90° module rotation (`irot = true` in `DREMTubesGeoPar.hh`) **is** applied
+- The internal 90° module rotation (enabled in the `Hidra84Towers` layout) **is** applied
   to `x` / `y`: a fiber at module-local offset `(lx, ly)` is written at
   `(module_x - ly, module_y + lx)`, as placed by Geant4. `local_row` / `local_col` always
   refer to the unrotated module frame (fiber row/column inside the module), so with
@@ -86,15 +85,13 @@ initialization they are rejected with "Illegal application state".
 
 Notes:
 - `output_index = SiPMTower * NoFibersTower + copynumber`, where `SiPMTower` is the
-  position of `tower_id` in `SiPMMod[]` (0-based). The same `copynumber` value appears once
+  position of `tower_id` in the layout’s SiPM tower list (0-based). The same `copynumber` value appears once
   per SiPM tower (with a different `output_index`).
-- All geometry sizes (`NoFibersTower`, `SiPMMod`, `NofFiberscolumn`, `NofFibersrow`, …) are
-  compile-time constants selected by the active block in `include/DREMTubesGeoPar.hh`. The
-  CSV always reflects the block that was compiled in.
+- The CSV uses the dimensions and readout ordering of the selected layout.
 
 ## Example
 
-For the currently active geometry (8 SiPM towers `{17,22,27,32,37,42,47,52}` stacked
+For the default `tb25` layout (8 SiPM towers `{17,22,27,32,37,42,47,52}` stacked
 vertically, `NoFibersTower = 512`) the file has `8192` data rows and a `128 × 128` grid.
 First data rows:
 

@@ -11,6 +11,7 @@
 //
 #include "DREMTubesDetectorConstruction.hh"
 #include "DREMTubesGeoMessenger.hh"
+#include "DREMTubesGeoPar.hh"
 
 //Includers from Geant4
 //
@@ -55,7 +56,14 @@ DREMTubesGeoMessenger::DREMTubesGeoMessenger(DREMTubesDetectorConstruction* DetC
     //within constructor
     //
     fMsgrDirectory = new G4UIdirectory("/tbgeo/");
-    fMsgrDirectory->SetGuidance("Set movable parameters in test-beam geometry.");
+    fMsgrDirectory->SetGuidance("Configure the test-beam geometry.");
+
+    fGeometryCmd = new G4UIcmdWithAString("/tbgeo/geometry", this);
+    fGeometryCmd->SetGuidance("Select the calorimeter layout before /run/initialize (default: tb25).");
+    fGeometryCmd->SetParameterName("layout", false);
+    fGeometryCmd->SetCandidates(DREMTubesGeometry::Names().c_str());
+    fGeometryCmd->AvailableForStates(G4State_PreInit);
+    fGeometryCmd->SetToBeBroadcasted(false);
 
     fXshiftcmd = new G4UIcmdWithADoubleAndUnit("/tbgeo/xshift", this);
     fXshiftcmd->SetParameterName("xshift",/*omittable=*/false,/*currentAsDefault=*/true);
@@ -96,6 +104,7 @@ DREMTubesGeoMessenger::~DREMTubesGeoMessenger(){
 
     //The Messenger fields should be deleted
     //in destructor
+    delete fGeometryCmd;
     delete fMsgrDirectory;
     delete fXshiftcmd;
     delete fYshiftcmd;
@@ -109,7 +118,14 @@ DREMTubesGeoMessenger::~DREMTubesGeoMessenger(){
 //
 void DREMTubesGeoMessenger::SetNewValue(G4UIcommand* command, G4String newValue){
 
-    if(command == fXshiftcmd){
+    if(command == fGeometryCmd){
+        if (!fDetConstruction->SelectGeometry(newValue)) {
+            G4ExceptionDescription error;
+            error << "Unknown calorimeter layout: " << newValue;
+            fGeometryCmd->CommandFailed(error);
+        }
+    }
+    else if(command == fXshiftcmd){
         fDetConstruction->SetXshift(fXshiftcmd->GetNewDoubleValue(newValue));
         G4cout<<"tbgeo: x-shifted test-beam setup by "<<fDetConstruction->GetXshift()<<" mm"<<G4endl;
     }
@@ -153,7 +169,8 @@ DREMTubesDetectorConstruction::DREMTubesDetectorConstruction()
     fLeakCntlPV(nullptr),
     fLeakCntdPV(nullptr),
     fBackscatterPV(nullptr),
-    fWorldPV(nullptr){
+    fWorldPV(nullptr),
+    fGeometry(DREMTubesGeometry::Find(DREMTubesGeometry::DefaultName)){
 
     fGeoMessenger = new DREMTubesGeoMessenger(this);
 
@@ -163,14 +180,23 @@ DREMTubesDetectorConstruction::DREMTubesDetectorConstruction()
 //
 DREMTubesDetectorConstruction::~DREMTubesDetectorConstruction() {    delete fGeoMessenger;}
 
+bool DREMTubesDetectorConstruction::SelectGeometry(const G4String& name) {
+    const auto* geometry = DREMTubesGeometry::Find(name);
+    if (!geometry) return false;
+    fGeometry = geometry;
+    return true;
+}
+
 //Define Construct() method
 G4VPhysicalVolume* DREMTubesDetectorConstruction::Construct() {
   
-    // Define volumes
+    G4cout << "tbgeo: building calorimeter layout " << GetGeometry().name << G4endl;
     return DefineVolumes();
 }
 
 G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
+    const auto& geometry = GetGeometry();
+    const G4double moduleZ = geometry.moduleLengthMm * mm;
 
     //--------------------------------------------------
     //Define Elements, Mixtures and Materials
@@ -447,8 +473,8 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     fTubeRadius = tuberadius;
     fModulePlacements.clear();
     fFiberLocals.clear();
-    G4double moduleX = (2*NofFiberscolumn+1)*tuberadius;
-    G4double moduleY = (NofFibersrow-1.)*dtubeY+4.*tuberadius*sq3m1;
+    G4double moduleX = (2*geometry.fiberColumns+1)*tuberadius;
+    G4double moduleY = (geometry.fiberRows-1.)*dtubeY+4.*tuberadius*sq3m1;
     fModuleX = moduleX; //store module footprint for the tower map
     fModuleY = moduleY;
 //  side of hexagon in which tube is inscribed
@@ -520,14 +546,14 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     G4double caloX=0.;
     G4double caloY=0.;
     G4double caloZ=0.;
-    if(irot) {
-      caloX=moduleequippedY*NofmodulesX/2;
-      caloY=moduleequippedX*NofmodulesY/2;
+    if(geometry.rotateModules) {
+      caloX=moduleequippedY*geometry.moduleColumns/2;
+      caloY=moduleequippedX*geometry.moduleRows/2;
       caloZ=moduleequippedZ/2;      
     }
     else {
-      caloX=moduleequippedX*NofmodulesX/2;
-      caloY=moduleequippedY*NofmodulesY/2;
+      caloX=moduleequippedX*geometry.moduleColumns/2;
+      caloY=moduleequippedY*geometry.moduleRows/2;
       caloZ=moduleequippedZ/2;      
     }
     G4double worldX = 50. * caloX;
@@ -651,7 +677,7 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
    // Basic module structure: extrusion of an hexcell shape
     G4TwoVector offA(0,0), offB(0,0);
     G4double scaleA = 1, scaleB = 1;
-    auto polygon=calcmod(tuberadius, NofFibersrow, NofFiberscolumn);
+    auto polygon=calcmod(tuberadius, geometry.fiberRows, geometry.fiberColumns);
     G4VSolid* moduleequippedS = new G4ExtrudedSolid("moduleequipped", 
 		                                     polygon, 
 						     moduleequippedZ/2, 
@@ -685,25 +711,27 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     G4int copynumbermodule = 0;
     G4double m_x, m_y;
     G4ThreeVector vec_m;
-    for(int column=0; column<NofmodulesX; column++){ 
-        for(int row=0; row<NofmodulesY; row++){
-	    G4int ii=column+row*NofmodulesX;
-            if(irot) {
-              m_x = -dtubeY*NofFibersrow*column+ dtubeY*NofFibersrow*(NofmodulesX-1)/2;
-              m_y = row*NofFiberscolumn*dtubeX-NofFiberscolumn*dtubeX*(NofmodulesY-1)/2;
+    for(int column=0; column<geometry.moduleColumns; column++){
+        for(int row=0; row<geometry.moduleRows; row++){
+	    G4int ii=column+row*geometry.moduleColumns;
+            if(geometry.rotateModules) {
+              m_x = -dtubeY*geometry.fiberRows*column
+                  + dtubeY*geometry.fiberRows*(geometry.moduleColumns-1)/2;
+              m_y = row*geometry.fiberColumns*dtubeX
+                  - geometry.fiberColumns*dtubeX*(geometry.moduleRows-1)/2;
             }
             else {
-              m_x = -dtubeX*NofFiberscolumn*column+ dtubeX*NofFiberscolumn*(NofmodulesX-1)/2;
-              m_y = row*NofFibersrow*dtubeY-NofFibersrow*dtubeY*(NofmodulesY-1)/2;
+              m_x = -dtubeX*geometry.fiberColumns*column+ dtubeX*geometry.fiberColumns*(geometry.moduleColumns-1)/2;
+              m_y = row*geometry.fiberRows*dtubeY-geometry.fiberRows*dtubeY*(geometry.moduleRows-1)/2;
             }	     	    
-            if(modflag[ii]>=0) {
-              copynumbermodule = modflag[ii];
+            if(geometry.towerIds[ii]>=0) {
+              copynumbermodule = geometry.towerIds[ii];
               //Record this module placement for the per-fiber map
               fModulePlacements.push_back({copynumbermodule, m_x, m_y, column, row});
 //              copynumbermodule = (1+column)+(row*NofmodulesX);
 //	      std::cout << " column " << column << " row " << row << " cpnm " << copynumbermodule << std::endl;
 // setup for 90 deg rotation of modules
-              if(irot){
+              if(geometry.rotateModules){
                 G4RotationMatrix rotmod  = G4RotationMatrix();
                 rotmod.rotateZ(90.*degree);
                 G4ThreeVector posm;
@@ -730,7 +758,7 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
                                   CalorimeterLV,                      
                                   false,                          
                                   copynumbermodule); 
-              } // irot
+              }
 	    } //ifmod
         };
     }; 
@@ -1007,13 +1035,13 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
 		
     G4int copynumber = 0;
 
-    for(int column=0; column<NofFiberscolumn; column++){
+    for(int column=0; column<geometry.fiberColumns; column++){
         
         std::stringstream S_fiber_column;
         S_fiber_column.str("");
         S_fiber_column << column;
 
-        for(int row=0; row<NofFibersrow; row++){
+        for(int row=0; row<geometry.fiberRows; row++){
             
             std::stringstream S_fiber_row;
             S_fiber_row.str("");
@@ -1040,7 +1068,7 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
                 vec_SiPM.setY(S_y);
                 vec_SiPM.setZ(fiberZ/2+SiPMZ/2-0.18);
             
-                copynumber = ((NofFibersrow/2)*column+row/2);
+                copynumber = ((geometry.fiberRows/2)*column+row/2);
                 //Record this scintillating fiber (local to the module) for the per-fiber map
                 fFiberLocals.push_back({'S', column, row, copynumber, S_x, S_y, S_name});
                 auto logic_S_fiber = constructscinfiber(tolerance,
@@ -1087,12 +1115,12 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     //
     //G4VPhysicalVolume* physi_C_fiber[NofFiberscolumn][NofFibersrow];
   
-    for(int column=0; column<NofFiberscolumn; column++){
+    for(int column=0; column<geometry.fiberColumns; column++){
         
         std::stringstream C_fiber_column;
         C_fiber_column.str("");
         C_fiber_column << column;
-        for(int row=0; row<NofFibersrow; row++){
+        for(int row=0; row<geometry.fiberRows; row++){
             
             std::stringstream C_fiber_row;
             C_fiber_row.str("");
@@ -1118,7 +1146,7 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
                 vec_SiPM.setY(C_y);
                 vec_SiPM.setZ(fiberZ/2+SiPMZ/2-0.18);
 
-                copynumber = ((NofFibersrow/2)*column+row/2);
+                copynumber = ((geometry.fiberRows/2)*column+row/2);
                 //Record this Cherenkov fiber (local to the module) for the per-fiber map
                 fFiberLocals.push_back({'C', column, row, copynumber, C_x, C_y, C_name});
 
@@ -1265,28 +1293,29 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
 //
 // Write one CSV row per physical SiPM-readout fiber of the calorimeter.
 //
-// Only fibers belonging to SiPM towers (those listed in SiPMMod[]) are written:
+// Only fibers belonging to SiPM towers in the selected layout are written:
 // their signals fill VectorSignals (scintillating) / VectorSignalsCher (Cherenkov).
 // PMT-readout towers are skipped. Fibers are placed once into a shared module
 // volume, so we cross the recorded fiber-local table (fFiberLocals) with every
 // SiPM module placement (fModulePlacements). Coordinates are in the
 // calorimeter-surface frame, without the platform tilt (which lives above this
-// frame). The irot 90 deg module rotation IS applied to the fiber positions;
+// frame). The layout's 90 deg module rotation is applied to the fiber positions;
 // local_row/local_col stay in the (unrotated) module frame.
 //
 void DREMTubesDetectorConstruction::WriteFiberMap() const {
+    const auto& geometry = GetGeometry();
 
     if(fModulePlacements.empty() || fFiberLocals.empty()){
         G4cerr << "WriteFiberMap: no fibers/modules recorded, nothing to write." << G4endl;
         return;
     }
 
-    // With irot the module is placed rotated by +90 deg around z (rotateZ(90 deg)),
+    // When rotation is enabled the module is placed rotated by +90 deg around z (rotateZ(90 deg)),
     // which maps a module-local offset (lx,ly) to (-ly,lx).
-    auto globalX = [](const ModulePlacement& m, const FiberLocal& f){
-        return irot ? m.mx - f.ly : m.mx + f.lx; };
-    auto globalY = [](const ModulePlacement& m, const FiberLocal& f){
-        return irot ? m.my + f.lx : m.my + f.ly; };
+    auto globalX = [&geometry](const ModulePlacement& m, const FiberLocal& f){
+        return geometry.rotateModules ? m.mx - f.ly : m.mx + f.lx; };
+    auto globalY = [&geometry](const ModulePlacement& m, const FiberLocal& f){
+        return geometry.rotateModules ? m.my + f.lx : m.my + f.ly; };
 
     // Geometric row/column: rank the distinct x (column) and y (row) positions of
     // the SiPM fibers only. Two positions closer than tol are the same row/column;
@@ -1334,11 +1363,11 @@ void DREMTubesDetectorConstruction::WriteFiberMap() const {
             const G4double gy = globalY(m,f);
 
             // Output-vector index, exactly as SteppingAction fills it for SiPM fibers.
-            const G4int outIndex = siPMTower*NoFibersTower + f.copyNumber;
+            const G4int outIndex = siPMTower*geometry.FibersPerType() + f.copyNumber;
             const char* outVector = (f.type=='S') ? "VectorSignals" : "VectorSignalsCher";
 
             const G4int localRow = f.rowInMod;                        // 0 = bottom
-            const G4int localCol = NofFiberscolumn - 1 - f.colInMod;  // 0 = left
+            const G4int localCol = geometry.fiberColumns - 1 - f.colInMod;  // 0 = left
 
             out << outIndex << ','
                 << outVector << ','
@@ -1365,9 +1394,10 @@ void DREMTubesDetectorConstruction::WriteFiberMap() const {
 //
 // One row per recorded module placement (fModulePlacements). Coordinates are the
 // module centre in the calorimeter-surface frame, without the platform tilt.
-// With irot the module footprint (module_dx, module_dy) is swapped.
+// When rotation is enabled the module footprint (module_dx, module_dy) is swapped.
 //
 void DREMTubesDetectorConstruction::WriteTowerMap() const {
+    const auto& geometry = GetGeometry();
 
     if(fModulePlacements.empty()){
         G4cerr << "WriteTowerMap: no modules recorded, nothing to write." << G4endl;
@@ -1405,7 +1435,7 @@ void DREMTubesDetectorConstruction::WriteTowerMap() const {
         << "output_index_base,n_fibers,module_dx,module_dy,module_z\n";
 
     // Every tower holds the same number of tubes (scintillating + Cherenkov).
-    const G4int nFibers = NofFiberscolumn*NofFibersrow;
+    const G4int nFibers = geometry.fiberColumns*geometry.fiberRows;
 
     unsigned long nrows = 0;
     for(const auto& m : fModulePlacements){
@@ -1417,7 +1447,7 @@ void DREMTubesDetectorConstruction::WriteTowerMap() const {
         //  - PMT tower:  its aggregate signal fills VecSPMT/VecCPMT at index tower_id.
         const char* scinVec = isSiPM ? "VectorSignals"    : "VecSPMT";
         const char* cherVec = isSiPM ? "VectorSignalsCher": "VecCPMT";
-        const G4int indexBase = isSiPM ? siPMTower*NoFibersTower : m.towerID;
+        const G4int indexBase = isSiPM ? siPMTower*geometry.FibersPerType() : m.towerID;
 
         out << m.towerID << ','
             << (isSiPM ? "SiPM" : "PMT") << ','
@@ -1428,9 +1458,9 @@ void DREMTubesDetectorConstruction::WriteTowerMap() const {
             << scinVec << ',' << cherVec << ','
             << indexBase << ','
             << nFibers << ','
-            << (irot ? fModuleY : fModuleX) << ','   //footprint after the irot 90 deg rotation
-            << (irot ? fModuleX : fModuleY) << ','
-            << moduleZ << '\n';
+            << (geometry.rotateModules ? fModuleY : fModuleX) << ','   // Footprint after module rotation
+            << (geometry.rotateModules ? fModuleX : fModuleY) << ','
+            << geometry.moduleLengthMm << '\n';
         ++nrows;
     }
     out.close();

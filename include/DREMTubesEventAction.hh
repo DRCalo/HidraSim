@@ -21,12 +21,14 @@
 #include <string>
 #include <vector>
 
+class DREMTubesDetectorConstruction;
+
 class DREMTubesEventAction : public G4UserEventAction {
 
     public:
         //Constructor
         //
-        DREMTubesEventAction();
+        explicit DREMTubesEventAction(const DREMTubesDetectorConstruction& detector);
         //De-constructor
         //
         virtual ~DREMTubesEventAction();
@@ -84,6 +86,7 @@ class DREMTubesEventAction : public G4UserEventAction {
     //
 
     private:
+        const DREMTubesDetectorConstruction& fDetector;
         G4double  EnergyScin; //Energy in scintillating fibers
         G4double  EnergyCher; //Energy in Cherenkov fibers
         G4int     NofCherDet; //Number of Cherenkov p.e. detected

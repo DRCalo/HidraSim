@@ -1,6 +1,9 @@
 # Change the default number of workers (in multi-threading mode) 
 #/run/numberOfWorkers 4
 #
+# Select the calorimeter layout (default: tb25)
+#/tbgeo/geometry tb26
+#
 # Select test-beam platform shift and rotation (with units)
 #
 # Module height: 28.3 mm; width: 128 mm
