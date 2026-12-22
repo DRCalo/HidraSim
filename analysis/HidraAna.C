@@ -194,7 +194,7 @@ void HidraAna(double energy, const string intup, unsigned int EventDisplayEvery 
 
   const auto matchesLayout = [&](const DREMTubesGeometry& layout) {
     const auto towerCount = static_cast<std::size_t>(layout.ActiveTowerCount());
-    const auto sipmChannels = layout.FibersPerType() * layout.sipmTowerIds.size();
+    const auto sipmChannels = layout.SiPMChannelCount();
     return TowerE && SPMT && CPMT && SSiPM && CSiPM
         && TowerE->size() == towerCount && SPMT->size() == towerCount && CPMT->size() == towerCount
         && SSiPM->size() == sipmChannels && CSiPM->size() == sipmChannels;

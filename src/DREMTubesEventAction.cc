@@ -98,15 +98,8 @@ void DREMTubesEventAction::BeginOfEventAction(const G4Event*) {
     BackscatterEnergy = 0.;
     PSEnergy = 0.;
 
-    VectorSignals.clear();
-    VectorSignalsCher.clear();
-    VecSPMT.clear();
-    VecCPMT.clear();
-    VecTowerE.clear();
-    VecLeakCounter.clear();
-
     const auto& geometry = fDetector.GetGeometry();
-    const auto sipmChannels = geometry.FibersPerType() * geometry.sipmTowerIds.size();
+    const auto sipmChannels = geometry.SiPMChannelCount();
     const auto activeTowers = geometry.ActiveTowerCount();
     VectorSignals.assign(sipmChannels, 0.);
     VectorSignalsCher.assign(sipmChannels, 0.);

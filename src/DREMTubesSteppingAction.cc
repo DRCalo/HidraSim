@@ -312,7 +312,7 @@ void DREMTubesSteppingAction::FastSteppingAction( const G4Step* step ) {
             signalhit_sipm = fSignalHelper->AttenuateSSignal(signalhit_sipm, distance_to_sipm);
             SiPMID = fDetConstruction->GetSiPMID(step->GetPreStepPoint()->GetTouchableHandle()->GetCopyNumber(1));
             const G4int outputIndex =
-                SiPMTower * fDetConstruction->GetGeometry().FibersPerType() + SiPMID;
+                fDetConstruction->GetGeometry().SiPMOutputIndex(SiPMTower, SiPMID);
             fEventAction->AddVectorScin(signalhit_sipm, outputIndex);
             }
         }
@@ -366,7 +366,7 @@ void DREMTubesSteppingAction::FastSteppingAction( const G4Step* step ) {
                     
                     SiPMID = fDetConstruction->GetSiPMID(step->GetPreStepPoint()->GetTouchableHandle()->GetCopyNumber(1));
                     const G4int outputIndex =
-                        SiPMTower * fDetConstruction->GetGeometry().FibersPerType() + SiPMID;
+                        fDetConstruction->GetGeometry().SiPMOutputIndex(SiPMTower, SiPMID);
                     fEventAction->AddVectorCher(outputIndex, c_signal_sipm);
                 }
                 step->GetTrack()->SetTrackStatus( fStopAndKill );

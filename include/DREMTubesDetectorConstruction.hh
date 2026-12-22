@@ -82,6 +82,8 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         G4int GetTowerID( const G4int& cpno ) const;
         G4int GetSiPMID(const G4int& cpno ) const; 
         G4int GetSiPMTower(const G4int& town ) const;
+        // Layout selection is available before Geant4 initialization.
+        bool SelectGeometry(const G4String& name);
         const DREMTubesGeometry& GetGeometry() const { return *fGeometry; }
 
         G4double GetXshift() const {return fXshift;};
@@ -110,9 +112,6 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
 	std::vector<G4TwoVector> calcmod(double radius, int nrow, int ncol); 
 
     private:
-        friend class DREMTubesGeoMessenger;
-        bool SelectGeometry(const G4String& name);
-
         //Mandatory method for Geant4
         //
         G4VPhysicalVolume* DefineVolumes();

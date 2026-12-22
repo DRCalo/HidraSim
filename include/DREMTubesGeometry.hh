@@ -2,6 +2,7 @@
 #define DREMTubesGeometry_h
 
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,10 @@ struct DREMTubesGeometry {
     bool rotateModules;
 
     int FibersPerType() const { return fiberColumns * fiberRows / 2; }
+    std::size_t SiPMChannelCount() const { return sipmTowerIds.size() * FibersPerType(); }
+    int SiPMOutputIndex(int slot, int fiberCopyNumber) const {
+        return slot * FibersPerType() + fiberCopyNumber;
+    }
     int ActiveTowerCount() const;
     int SiPMSlot(int towerId) const;
 

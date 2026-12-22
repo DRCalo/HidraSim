@@ -22,6 +22,7 @@
 #include <algorithm>
 #include "G4Threading.hh"
 #include "G4ApplicationState.hh"
+#include "G4StateManager.hh"
 #include "G4Material.hh"
 #include "G4NistManager.hh"
 #include "G4Box.hh"
@@ -123,7 +124,7 @@ void DREMTubesGeoMessenger::SetNewValue(G4UIcommand* command, G4String newValue)
     if(command == fGeometryCmd){
         if (!fDetConstruction->SelectGeometry(newValue)) {
             G4ExceptionDescription error;
-            error << "Unknown calorimeter layout: " << newValue;
+            error << "Could not select calorimeter layout: " << newValue;
             fGeometryCmd->CommandFailed(error);
         }
     }
@@ -183,6 +184,7 @@ DREMTubesDetectorConstruction::DREMTubesDetectorConstruction()
 DREMTubesDetectorConstruction::~DREMTubesDetectorConstruction() {    delete fGeoMessenger;}
 
 bool DREMTubesDetectorConstruction::SelectGeometry(const G4String& name) {
+    if (G4StateManager::GetStateManager()->GetCurrentState() != G4State_PreInit) return false;
     const auto* geometry = DREMTubesGeometry::Find(name);
     if (!geometry) return false;
     fGeometry = geometry;
@@ -1365,7 +1367,7 @@ void DREMTubesDetectorConstruction::WriteFiberMap() const {
             const G4double gy = globalY(m,f);
 
             // Output-vector index, exactly as SteppingAction fills it for SiPM fibers.
-            const G4int outIndex = siPMTower*geometry.FibersPerType() + f.copyNumber;
+            const G4int outIndex = geometry.SiPMOutputIndex(siPMTower, f.copyNumber);
             const char* outVector = (f.type=='S') ? "VectorSignals" : "VectorSignalsCher";
 
             const G4int localRow = f.rowInMod;                        // 0 = bottom
@@ -1449,7 +1451,7 @@ void DREMTubesDetectorConstruction::WriteTowerMap() const {
         //  - PMT tower:  its aggregate signal fills VecSPMT/VecCPMT at index tower_id.
         const char* scinVec = isSiPM ? "VectorSignals"    : "VecSPMT";
         const char* cherVec = isSiPM ? "VectorSignalsCher": "VecCPMT";
-        const G4int indexBase = isSiPM ? siPMTower*geometry.FibersPerType() : m.towerID;
+        const G4int indexBase = isSiPM ? geometry.SiPMOutputIndex(siPMTower, 0) : m.towerID;
 
         out << m.towerID << ','
             << (isSiPM ? "SiPM" : "PMT") << ','
