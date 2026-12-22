@@ -59,7 +59,9 @@ DREMTubesGeoMessenger::DREMTubesGeoMessenger(DREMTubesDetectorConstruction* DetC
     fMsgrDirectory->SetGuidance("Configure the test-beam geometry.");
 
     fGeometryCmd = new G4UIcmdWithAString("/tbgeo/geometry", this);
-    fGeometryCmd->SetGuidance("Select the calorimeter layout before /run/initialize (default: tb25).");
+    const G4String guidance = G4String("Select the calorimeter layout before /run/initialize (default: ")
+                             + DREMTubesGeometry::Default().name + ").";
+    fGeometryCmd->SetGuidance(guidance.c_str());
     fGeometryCmd->SetParameterName("layout", false);
     fGeometryCmd->SetCandidates(DREMTubesGeometry::Names().c_str());
     fGeometryCmd->AvailableForStates(G4State_PreInit);
@@ -170,7 +172,7 @@ DREMTubesDetectorConstruction::DREMTubesDetectorConstruction()
     fLeakCntdPV(nullptr),
     fBackscatterPV(nullptr),
     fWorldPV(nullptr),
-    fGeometry(DREMTubesGeometry::Find(DREMTubesGeometry::DefaultName)){
+    fGeometry(&DREMTubesGeometry::Default()){
 
     fGeoMessenger = new DREMTubesGeoMessenger(this);
 

@@ -12,7 +12,7 @@ produces ROOT histograms for the requested beam energy.
 The workflow is:
 
 1. Open the input ROOT file and read the `DREMTubes` simulation tree.
-2. Load the detector geometry from `HidraGeo.h`.
+2. Identify TB25 or TB26 from the tower and SiPM vector lengths.
 3. Loop over events and accumulate PMT tower signals and SiPM fiber signals.
 4. Convert scintillation and Cherenkov SiPM photoelectron yields to energy.
 5. Reconstruct SiPM channel positions from the simulation vector index.
@@ -23,7 +23,6 @@ Inputs:
 
 - Beam energy, passed as the first macro argument.
 - HidraSim ROOT ntuple, passed as the second macro argument.
-- Geometry constants from `HidraGeo.h`.
 
 Outputs:
 
@@ -38,10 +37,10 @@ Typical usage from this directory:
 root -l -b -q 'HidraAna.C(energy, "input.root")'
 ```
 
-The macro uses `HidraGeo.h` for the detector geometry constants. SiPM channels
-are decoded from the simulation vector index using the same convention used when
-the SiPM copy numbers are assigned in the Geant4 geometry. The resulting SiPM
-coordinates are filled in the simulation coordinate system.
+The macro uses the same tower layout and SiPM slot order as the simulator.
+It supports both TB25 and TB26, including files produced before macro selection
+was introduced. Reconstructed SiPM coordinates use the simulation coordinate
+system.
 
 Generated ROOT files, logs, summaries, compiled ROOT dictionaries, and plots are
 analysis outputs and should normally not be committed.

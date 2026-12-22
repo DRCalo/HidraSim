@@ -91,7 +91,7 @@ Notes:
 
 ## Example
 
-For the default `tb25` layout (8 SiPM towers `{17,22,27,32,37,42,47,52}` stacked
+For the `tb25` layout (set `/tbgeo/geometry tb25`) (8 SiPM towers `{17,22,27,32,37,42,47,52}` stacked
 vertically, `NoFibersTower = 512`) the file has `8192` data rows and a `128 × 128` grid.
 First data rows:
 

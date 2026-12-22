@@ -91,7 +91,7 @@ The parameters controlling the simulated detector response are not stored in the
 
 ### Vector event variables
 
-The vector lengths depend on the layout selected with `/tbgeo/geometry`. The layout presets are defined in `src/DREMTubesGeometry.cc`.
+The vector lengths depend on the layout selected with `/tbgeo/geometry`. The layout presets are defined in `include/DREMTubesGeometry.hh`.
 
 | Geometry parameter | Description |
 | --- | --- |
@@ -128,10 +128,11 @@ The vector lengths depend on the layout selected with `/tbgeo/geometry`. The lay
 
 ### Select the calorimeter layout
 
-Set `/tbgeo/geometry` in the Geant4 macro before `/run/initialize`. For example:
+Macros without a layout command use `tb26`. To reproduce the layout used
+before macro selection was introduced, select `tb25` before `/run/initialize`:
 
 ```text
-/tbgeo/geometry tb26
+/tbgeo/geometry tb25
 /run/initialize
 ```
 
@@ -140,8 +141,8 @@ Set `/tbgeo/geometry` in the Geant4 macro before `/run/initialize`. For example:
 | `tb21` | 9 | 1 |
 | `Hidra84Towers` (original, with 90° module rotation) | 84 | 10 |
 | `tb24` | 36 | 3 |
-| `tb25` (default when the command is omitted) | 70 | 8 |
-| `tb26` | 80 | 10 |
+| `tb25` | 70 | 8 |
+| `tb26` (default) | 80 | 10 |
 
 The layout determines the tower IDs, SiPM channel ordering, ROOT vector sizes and CSV geometry maps. Set the beam position and any platform shifts or rotations for the chosen layout in the same macro.
 
