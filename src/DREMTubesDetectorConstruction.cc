@@ -144,6 +144,8 @@ void DREMTubesGeoMessenger::SetNewValue(G4UIcommand* command, G4String newValue)
 const G4double sq3=1.733;
 const G4double sq3m1=sq3/3.;
 
+G4double DREMTubesDetectorConstruction::GetPackingFactor() const { return sq3; }
+
 //Constructor
 //
 DREMTubesDetectorConstruction::DREMTubesDetectorConstruction()
@@ -171,6 +173,10 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::Construct() {
 }
 
 G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
+    fConstructedXshift = fXshift;
+    fConstructedYshift = fYshift;
+    fConstructedOrzrot = fOrzrot;
+    fConstructedVerrot = fVerrot;
 
     //--------------------------------------------------
     //Define Elements, Mixtures and Materials
@@ -266,6 +272,21 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     G4Material* GlassMaterial = G4Material::GetMaterial("Glass");
     G4Material* CladCherMaterial = G4Material::GetMaterial("Fluorinated_Polymer");
     G4Material* LeakCounterScinMaterial = nistManager->FindOrBuildMaterial("G4_POLYSTYRENE");
+
+    // Keep the names from the same material assignments used to build the volumes.
+    fMaterials = {
+        {"absorber", absorberMaterial->GetName()},
+        {"scintillating_fiber_core", ScinMaterial->GetName()},
+        {"scintillating_fiber_cladding", CherMaterial->GetName()},
+        {"cherenkov_fiber_core", CherMaterial->GetName()},
+        {"cherenkov_fiber_cladding", CladCherMaterial->GetName()},
+        {"world", defaultMaterial->GetName()}
+    };
+    if (LeakageCounterIn) fMaterials["leakage_scintillator"] = LeakCounterScinMaterial->GetName();
+    if (PreShowerIn) {
+        fMaterials["preshower_absorber"] = LeadMaterial->GetName();
+        fMaterials["preshower_scintillator"] = PSScinMaterial->GetName();
+    }
 
     auto invisibleAttr = new G4VisAttributes();
     invisibleAttr->SetVisibility(false);

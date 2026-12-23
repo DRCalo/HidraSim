@@ -8,6 +8,7 @@
 //Includers from project files
 //
 #include "DREMTubesRunAction.hh"
+#include "DREMTubesRunMetadata.hh"
 #include "DREMTubesEventAction.hh"
 
 //Includers from Geant4
@@ -128,9 +129,10 @@ void DREMTubesRunAction::BeginOfRunAction( const G4Run* Run )  {
     auto analysisManager = G4AnalysisManager::Instance();
     // Finalize the schema after the macro has set the output options.
     if (!fNtupleFinished) {
+        const bool alreadyOpen = analysisManager->IsOpenFile();
         fEventAction->SetSavePrimaryDirection(fSavePrimaryDirection);
         if (fSavePrimaryDirection) {
-            if (analysisManager->IsOpenFile()) {
+            if (alreadyOpen) {
                 G4Exception("DREMTubesRunAction::BeginOfRunAction", "HidraOutput", FatalException,
                             "Remove /analysis/openFile from the macro and let the run action open the ROOT file when saving the primary direction.");
             }
@@ -138,7 +140,9 @@ void DREMTubesRunAction::BeginOfRunAction( const G4Run* Run )  {
                 fEventAction->SetColumnId(name, analysisManager->CreateNtupleDColumn(fNtupleId, name));
             }
         }
-        analysisManager->FinishNtuple(fNtupleId);
+        // /analysis/openFile already created the booked ntuple. Creating it
+        // again can crash the first event on Geant4 11.1.2.
+        if (!alreadyOpen) analysisManager->FinishNtuple(fNtupleId);
         fNtupleFinished = true;
     }
     std::string runnumber = std::to_string( Run->GetRunID() );
@@ -148,6 +152,17 @@ void DREMTubesRunAction::BeginOfRunAction( const G4Run* Run )  {
                     FatalException, ("Cannot open ROOT output " + outputfile).c_str());
     }
 
+    if (IsMaster()) {
+        try {
+            // A macro may already have opened a file with a different name.
+            hidra_run_metadata::Write(*Run, fSavePrimaryDirection, analysisManager->GetFileName());
+        } catch (const std::exception& error) {
+            G4ExceptionDescription message;
+            message << "Cannot write metadata for run " << Run->GetRunID() << ": " << error.what();
+            G4Exception("DREMTubesRunAction::BeginOfRunAction", "RunMetadataWrite",
+                        FatalException, message);
+        }
+    }
 }
 
 void DREMTubesRunAction::EndOfRunAction( const G4Run* ) {
