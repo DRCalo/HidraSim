@@ -39,10 +39,6 @@ DREMTubesEventAction::DREMTubesEventAction()
     NofCherDet(0),
     NofScinDet(0),
     EnergyDepCalo(0.),
-    PrimaryPDGID(0),
-    PrimaryX(0),
-    PrimaryY(0),
-    PrimaryParticleEnergy(0.),
     //EscapedEnergy(0.),
     EscapedEnergyl(0.),
     EscapedEnergyd(0.),
@@ -86,10 +82,6 @@ void DREMTubesEventAction::BeginOfEventAction(const G4Event*) {
     NofCherDet = 0;
     NofScinDet = 0;
     EnergyDepCalo = 0.;
-    PrimaryPDGID = 0;
-    PrimaryX = 0;
-    PrimaryY = 0;
-    PrimaryParticleEnergy = 0.;
     //EscapedEnergy = 0.;
     EscapedEnergyl = 0.;
     EscapedEnergyd = 0.;
@@ -135,10 +127,16 @@ void DREMTubesEventAction::EndOfEventAction(const G4Event* event) {
     //so the order of the lines below does not matter
     //
     //Primary particle
-    analysisManager->FillNtupleDColumn(ColumnId("PrimaryParticleEnergy"), PrimaryParticleEnergy);
-    analysisManager->FillNtupleIColumn(ColumnId("PrimaryPDGID"), PrimaryPDGID);
-    analysisManager->FillNtupleDColumn(ColumnId("PrimaryX"), PrimaryX);
-    analysisManager->FillNtupleDColumn(ColumnId("PrimaryY"), PrimaryY);
+    const auto* vertex = event->GetPrimaryVertex();
+    const auto* primary = vertex ? vertex->GetPrimary() : nullptr;
+    const G4double primaryParticleEnergy = primary ? primary->GetKineticEnergy() : 0.;
+    const G4int primaryPDGID = primary ? primary->GetPDGcode() : 0;
+    const G4ThreeVector primaryPosition = (vertex && primary) ? vertex->GetPosition() : G4ThreeVector();
+
+    analysisManager->FillNtupleDColumn(ColumnId("PrimaryParticleEnergy"), primaryParticleEnergy);
+    analysisManager->FillNtupleIColumn(ColumnId("PrimaryPDGID"), primaryPDGID);
+    analysisManager->FillNtupleDColumn(ColumnId("PrimaryX"), primaryPosition.x());
+    analysisManager->FillNtupleDColumn(ColumnId("PrimaryY"), primaryPosition.y());
 
     //Energy deposited (truth level)
     analysisManager->FillNtupleDColumn(ColumnId("EnergyDepCalo"), EnergyDepCalo);
@@ -159,8 +157,6 @@ void DREMTubesEventAction::EndOfEventAction(const G4Event* event) {
     analysisManager->FillNtupleDColumn(ColumnId("NofSiPMScinDet"), NofPheSciSiPM);
     analysisManager->FillNtupleDColumn(ColumnId("NofSiPMCherDet"), NofPheCerSiPM);
     if (fSavePrimaryDirection) {
-        const auto* vertex = event->GetPrimaryVertex();
-        const auto* primary = vertex ? vertex->GetPrimary() : nullptr;
         const auto direction = primary && primary->GetTotalMomentum() > 0.
             ? primary->GetMomentumDirection() : G4ThreeVector();
         analysisManager->FillNtupleDColumn(ColumnId("PrimaryDirX"), direction.x());
