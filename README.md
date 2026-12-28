@@ -58,7 +58,9 @@ The project targets a standalone Geant4 simulation of the Dual-Readout tubes-bas
 
 Each run writes a ROOT file named `DREMTubesout_Run<runID>.root`. The output ntuple is named `DREMTubesout` and is filled once per event. Values are written in Geant4 internal units, so energies are in MeV and positions or distances are in mm unless stated otherwise. Signal variables are simulated detected photoelectron counts, abbreviated as p.e.
 
-Add `/hidra/output/savePrimaryDirection true` to the macro before `/run/initialize` to save `PrimaryDirX`, `PrimaryDirY`, and `PrimaryDirZ`. These are the components of the primary momentum unit vector at generation in global coordinates. The branches are disabled by default. When an event has multiple primaries, the branches describe the first particle of the first primary vertex. An event without a primary particle or with a primary at zero momentum stores `(0, 0, 0)`. With this option enabled, let the run action open the ROOT file. A file opened with `/analysis/openFile` before the first run causes a fatal error.
+The primary-particle branches (`PrimaryParticleEnergy`, `PrimaryPDGID`, `PrimaryX`, `PrimaryY`, and the optional `PrimaryDirX`, `PrimaryDirY`, and `PrimaryDirZ`) are read from the first particle of the first primary vertex at generation. An event without a primary particle stores `0` for these branches.
+
+Add `/hidra/output/savePrimaryDirection true` to the macro before `/run/initialize` to save `PrimaryDirX`, `PrimaryDirY`, and `PrimaryDirZ`. These are the components of the primary momentum unit vector at generation in global coordinates. The branches are disabled by default. An event without a primary particle or with a primary at zero momentum stores `(0, 0, 0)`. With this option enabled, let the run action open the ROOT file. A file opened with `/analysis/openFile` before the first run causes a fatal error.
 
 ### Detector-response parameters
 
@@ -80,14 +82,14 @@ The parameters controlling the simulated detector response are not stored in the
 | `NofPMTCherDet` | p.e. | Total Cherenkov signal detected in PMT-readout towers. It is the event sum of all entries in `VecCPMT`. |
 | `NofPMTScinDet` | p.e. | Total scintillation signal detected in PMT-readout towers. It is the event sum of all entries in `VecSPMT`. |
 | `EnergyDepCalo` | MeV | Energy deposited in the calorimeter. It is the sum of `VecTowerE` (steel tubes, fiber cladding and core of all towers) plus the energy deposited in the air of the calorimeter structure (gaps between the tubes inside the modules and the `Calorimeter`/`CalorimeterBox` envelopes; about 0.5 MeV for a 20 GeV electron). The world volume, preshower volumes, leakage counters (`leakbox`), truth-leakage absorber volumes, and the backscattering detector plane (`truthLeakFront`) are excluded. Invisible energy and energy escaping the detector (see `EscapedEnergyl`, `EscapedEnergyd`, `BackscatterEnergy`) are not included. |
-| `PrimaryParticleEnergy` | MeV | Kinetic energy of the primary particle, saved from the primary track at its first step. |
-| `PrimaryPDGID` | dimensionless | PDG particle ID of the primary particle. |
+| `PrimaryParticleEnergy` | MeV | Kinetic energy of the first particle of the first primary vertex at generation (0 if absent). |
+| `PrimaryPDGID` | dimensionless | PDG particle ID of the first particle of the first primary vertex (0 if absent). |
 | `BackscatterEnergy` | MeV | Sum of the kinetic energies of all tracks crossing the backscattering detector plane `truthLeakFront` moving upstream along the calorimeter axis, regardless of particle species. The kinetic energy is evaluated at the boundary crossing, and each track is killed after being counted. |
 | `EscapedEnergyl` | MeV | Sum of kinetic energies of tracks entering the lateral truth-leakage absorber volume `leakageabsorberl`; the track is killed after being counted. |
 | `EscapedEnergyd` | MeV | Sum of kinetic energies of tracks entering the longitudinal/downstream truth-leakage absorber volume `leakageabsorberd`; the track is killed after being counted. |
 | `PSEnergy` | MeV | Total energy deposited in the preshower scintillator and lead volumes (if included in the simulation inside include/DREMTubesGeoPar.hh). |
-| `PrimaryX` | mm | Primary-particle x position saved from the primary track at its first step. |
-| `PrimaryY` | mm | Primary-particle y position saved from the primary track at its first step. |
+| `PrimaryX` | mm | Generation x position of the first primary vertex (0 if there is no primary particle). |
+| `PrimaryY` | mm | Generation y position of the first primary vertex (0 if there is no primary particle). |
 | `NofSiPMScinDet` | p.e. | Total scintillation signal detected in SiPM-readout fibers. It is the event sum of all entries in `VectorSignals`. |
 | `NofSiPMCherDet` | p.e. | Total Cherenkov signal detected in SiPM-readout fibers. It is the event sum of all entries in `VectorSignalsCher`. |
 

@@ -38,10 +38,7 @@ class DREMTubesEventAction : public G4UserEventAction {
         void AddScin(G4double de);//Add energy in scintillating fibers
         void AddCher(G4double de);//Add energy in Cherenkov fibers
         void Addenergy(G4double de);//Add energy depositedin calo
-        void SavePrimaryPDGID(G4int pdgid);
-        void SavePrimaryXY(G4double x, G4double y);
         void SaveAbsorberMaterial(G4String AbsorberMaterialName);
-        void SavePrimaryEnergy(G4double primaryparticleenergy);
         //void AddEscapedEnergy(G4double escapedenergy);
         void AddEscapedEnergyl(G4double escapedenergy);
         void AddEscapedEnergyd(G4double escapedenergy);
@@ -91,10 +88,6 @@ class DREMTubesEventAction : public G4UserEventAction {
         G4int     NofCherDet; //Number of Cherenkov p.e. detected
     	G4int     NofScinDet; //Number of Scintillating p.e. detected
         G4double  EnergyDepCalo;  //Energy deposited in the calorimeter (tubes + air of its structure; no invisible energy)
-        G4int     PrimaryPDGID; //PDGID of primary particle
-        G4double  PrimaryParticleEnergy; //Primary particle energy
-        G4double  PrimaryX; //Primary particle energy
-        G4double  PrimaryY; //Primary particle energy
         //G4double  EscapedEnergy; //Energy deposited in leakage absorber
         G4double  EscapedEnergyl; //Energy deposited in leakage lateral absorber
         G4double  EscapedEnergyd; //Energy deposited in leakage longitudinal absorber
@@ -137,18 +130,6 @@ inline void DREMTubesEventAction::AddEscapedEnergyd(G4double escapedenergy){
 }
 inline void DREMTubesEventAction::AddBackscatterEnergy(G4double energy){
     BackscatterEnergy += energy;
-}
-inline void DREMTubesEventAction::SavePrimaryPDGID(G4int pdgid){
-    PrimaryPDGID = pdgid;
-}
-inline void DREMTubesEventAction::SavePrimaryXY(G4double x, G4double y){
-    PrimaryX = x;
-    PrimaryY = y;
-}
-
-
-inline void DREMTubesEventAction::SavePrimaryEnergy(G4double primaryparticleenergy){
-    PrimaryParticleEnergy = primaryparticleenergy;
 }
 
 inline void DREMTubesEventAction::AddVectorScin(G4double de, G4int fiber) {
