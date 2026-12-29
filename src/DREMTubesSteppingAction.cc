@@ -49,7 +49,8 @@ void DREMTubesSteppingAction::UserSteppingAction( const G4Step* step ) {
     //
     AuxSteppingAction( step );
 
-    //Energy balance bookkeeping (before any user kill below)
+    //Energy balance bookkeeping (after AuxSteppingAction: tracks it killed
+    //in the truth absorbers are handled as leaving, with their post-step energy)
     //
     EnergyBalance( step );
 
@@ -97,7 +98,7 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
     //Optical photons are ignored (Geant4 does not take their energy from the parent)
     if ( def == G4OpticalPhoton::Definition() ) return;
 
-    if ( inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
+    if ( inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalEdepAir, edep );
 
     G4double eSec = 0.;
     if ( const auto* secondaries = step->GetSecondaryInCurrentStep() ) {
@@ -108,10 +109,10 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
     }
 
     //Does the track leave here (truth absorbers, backscatter disc going back, world boundary)?
-    const G4String& vname = volume->GetName();
     const G4bool leaves =
         post->GetStepStatus() == fWorldBoundary ||
-        vname == "leakageabsorberl" || vname == "leakageabsorberd" ||
+        volume == fDetConstruction->GetLeakCntlPV() ||
+        volume == fDetConstruction->GetLeakCntdPV() ||
         ( volume == fDetConstruction->GetBackscatterPV() &&
           pre->GetStepStatus() == fGeomBoundary &&
           pre->GetTouchableHandle()->GetHistory()->GetTopTransform()

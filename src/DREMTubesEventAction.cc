@@ -81,7 +81,7 @@ const char* DREMTubesEventAction::BalanceName(G4int term) {
         "EBal_EscElectrons",   //e- (kinetic) and e+ (kinetic + 2 m_e) leaving
         "EBal_EscHadrons",     //other particles leaving (p, pi, K, ions; kinetic for baryons, total otherwise)
         "EBal_NuclearBinding", //nuclear binding energy lost in hadronic interactions (<0 = released, e.g. n capture)
-        "EBal_Decays",         //mass not seen in decays (~ -m_e per mu+ decay: the e+ annihilates with an atomic e-)
+        "EBal_Decays",         //mass not seen in decays (-m_e per mu+ decay: the e+ later annihilates with an atomic e-; +m_e per mu- decay)
         "EBal_Other"};         //rest, ~0: EM, neutron time cut (nKiller), numerical
     return names[term];
 }
