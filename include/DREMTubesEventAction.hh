@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 #include <array>
-#include "G4ParticleDefinition.hh"
+class G4ParticleDefinition;
 
 class DREMTubesEventAction : public G4UserEventAction {
 
@@ -88,8 +88,9 @@ class DREMTubesEventAction : public G4UserEventAction {
     // Adding or removing a column never changes the ids of the others.
     static const char* BalanceName(G4int term);
     //Energy a particle can still give to the medium: kinetic energy for
-    //baryons/nuclei and e-, K+2m for e+ and antibaryons (annihilation),
-    //total energy for everything else (photons, mesons, muons, neutrinos)
+    //nucleons/nuclei and e-, K + m - m_p for hyperons, K + m + m_p for
+    //antibaryons and K + 2 m_e for e+ (annihilation), total energy for
+    //everything else (photons, mesons, muons, neutrinos)
     static G4double AvailableEnergy(const G4ParticleDefinition* def, G4double ekin);
     void SetColumnId(const std::string& name, G4int id);
     G4int ColumnId(const std::string& name) const;

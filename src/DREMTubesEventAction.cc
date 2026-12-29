@@ -21,6 +21,10 @@
 #include "G4UnitsTable.hh"
 #include "Randomize.hh"
 #include "G4Exception.hh"
+#include "G4Proton.hh"
+#include "G4Neutron.hh"
+#include "G4ParticleDefinition.hh"
+#include "G4SystemOfUnits.hh"
 
 //Includers from C++
 //
@@ -76,7 +80,7 @@ const char* DREMTubesEventAction::BalanceName(G4int term) {
         "EBal_DepositedAir",   //energy deposited outside EnergyDepCalo, PSEnergy, VecLeakCounter (world air, truth absorbers, backscatter disc)
         "EBal_Neutrinos",      //neutrinos leaving (absorbers, backscatter disc, world boundary)
         "EBal_EscMuons",       //muons leaving (total energy)
-        "EBal_EscNeutrons",    //neutrons leaving (kinetic energy)
+        "EBal_EscNeutrons",    //neutrons leaving (kinetic energy; anti-neutrons K + m + m_p)
         "EBal_EscPhotons",     //photons leaving
         "EBal_EscElectrons",   //e- (kinetic) and e+ (kinetic + 2 m_e) leaving
         "EBal_EscHadrons",     //other particles leaving (p, pi, K, ions; kinetic for baryons, total otherwise)
@@ -87,12 +91,17 @@ const char* DREMTubesEventAction::BalanceName(G4int term) {
 }
 
 G4double DREMTubesEventAction::AvailableEnergy(const G4ParticleDefinition* def, G4double ekin) {
+    static const G4double mp = G4Proton::Definition()->GetPDGMass();
+    static const G4double mn = G4Neutron::Definition()->GetPDGMass();
     const G4double baryon = def->GetBaryonNumber();
     const G4double mass = def->GetPDGMass();
-    if (baryon > 0) return ekin;
-    if (baryon < 0) return ekin + 2.*mass;
+    //nucleons and nuclei: kinetic; hyperons (single baryon heavier than n):
+    //kinetic + mass excess over the proton, released when they decay
+    if (baryon > 0) return (baryon == 1 && mass > mn + 1.*CLHEP::MeV) ? ekin + mass - mp : ekin;
+    //antibaryons annihilate with a nucleon of the medium
+    if (baryon < 0) return ekin + mass + mp;
     if (def->GetPDGEncoding() == 11) return ekin;    //e-
-    if (def->GetPDGEncoding() == -11) return ekin + 2.*mass; //e+
+    if (def->GetPDGEncoding() == -11) return ekin + 2.*mass; //e+ annihilates with an atomic e-
     return ekin + mass;
 }
 

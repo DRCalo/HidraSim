@@ -83,6 +83,9 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
 
     const G4Track* track = step->GetTrack();
     const G4ParticleDefinition* def = track->GetParticleDefinition();
+    //Optical photons are ignored (Geant4 does not take their energy from the parent)
+    if ( def == G4OpticalPhoton::Definition() ) return;
+
     const G4StepPoint* pre = step->GetPreStepPoint();
     const G4StepPoint* post = step->GetPostStepPoint();
     const G4VPhysicalVolume* volume = pre->GetTouchableHandle()->GetVolume();
@@ -94,9 +97,6 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
                          volume == fDetConstruction->GetLeakCntlPV() ||
                          volume == fDetConstruction->GetLeakCntdPV() ||
                          volume == fDetConstruction->GetBackscatterPV();
-
-    //Optical photons are ignored (Geant4 does not take their energy from the parent)
-    if ( def == G4OpticalPhoton::Definition() ) return;
 
     if ( inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalEdepAir, edep );
 
