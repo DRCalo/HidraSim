@@ -94,14 +94,8 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
                          volume == fDetConstruction->GetLeakCntdPV() ||
                          volume == fDetConstruction->GetBackscatterPV();
 
-    //Optical photons are not followed: Geant4 does not take their energy from
-    //the parent, so the little they deposit (~20 keV per 20 GeV shower, already
-    //inside EnergyDepCalo) is energy from nowhere: book it as negative EBal_Other
-    if ( def == G4OpticalPhoton::Definition() ) {
-        if ( !inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalOther, -edep );
-        else fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
-        return;
-    }
+    //Optical photons are ignored (Geant4 does not take their energy from the parent)
+    if ( def == G4OpticalPhoton::Definition() ) return;
 
     if ( inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
 
