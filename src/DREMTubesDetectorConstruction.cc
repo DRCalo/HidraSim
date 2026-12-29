@@ -45,6 +45,8 @@
 #include "G4Sphere.hh"
 #include "G4Colour.hh"
 #include "G4TwoVector.hh"
+#include "G4Region.hh"
+#include "G4RegionStore.hh"
 
 //Messenger constructor
 //
@@ -679,6 +681,12 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     G4LogicalVolume* CalorimeterLV = new G4LogicalVolume( CalorimeterS,
                                                           defaultMaterial,
                                                           "CalorimeterLV");
+
+    // Region "Calorimeter" (modules: tubes and fibres), for calorimeter-only production cuts:
+    //   /run/setCutForRegion Calorimeter <value> <unit>
+    // Without that command the region uses the default cuts, so nothing changes.
+    auto caloRegion = G4RegionStore::GetInstance()->FindOrCreateRegion("Calorimeter");
+    caloRegion->AddRootLogicalVolume(CalorimeterLV);
 
     // Modules equipped placement
     //
