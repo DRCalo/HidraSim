@@ -86,6 +86,7 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         G4double GetYshift() const {return fYshift;};
         G4double GetOrzrot() const {return fOrzrot;};
         G4double GetVerrot() const {return fVerrot;};
+        G4double GetRollrot() const {return fRollrot;};
 
         //Setters
         //
@@ -93,6 +94,7 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         void SetYshift(const G4double& val) {fYshift=val;};
         void SetOrzrot(const G4double& val) {fOrzrot=val;};
         void SetVerrot(const G4double& val) {fVerrot=val;};
+        void SetRollrot(const G4double& val) {fRollrot=val;};
         void SetFiberMapPath(const G4String& val) {fFiberMapPath=val;};
         G4String GetFiberMapPath() const {return fFiberMapPath;};
         void SetTowerMapPath(const G4String& val) {fTowerMapPath=val;};
@@ -145,7 +147,7 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
 
         //Parameters selectable via UI
         //
-        G4double fXshift{0.}, fYshift{0.}, fVerrot{0.}, fOrzrot{0.};
+        G4double fXshift{0.}, fYshift{0.}, fVerrot{0.}, fOrzrot{0.}, fRollrot{0.};
 
         //Paths for the geometry maps; empty = disabled
         //

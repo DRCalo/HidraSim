@@ -77,6 +77,12 @@ DREMTubesGeoMessenger::DREMTubesGeoMessenger(DREMTubesDetectorConstruction* DetC
     fVerrotcmd->SetGuidance("Lift up calorimeter from back side (default deg)");
     fVerrotcmd->SetDefaultUnit("deg");
     fVerrotcmd->SetDefaultValue(0.);
+    fRollrotcmd = new G4UIcmdWithADoubleAndUnit("/tbgeo/rollrot", this);
+    fRollrotcmd->SetParameterName("rollrot",/*omittable=*/false,/*currentAsDefault=*/true);
+    fRollrotcmd->SetGuidance("Roll of the calorimeter about its own long axis (default deg). Right-handed rotation about +z");
+    fRollrotcmd->SetGuidance("(beam direction), applied before vertrot/horizrot: R = rotY(-horizrot) rotX(-vertrot) rotZ(rollrot).");
+    fRollrotcmd->SetDefaultUnit("deg");
+    fRollrotcmd->SetDefaultValue(0.);
     fFiberMapcmd = new G4UIcmdWithAString("/tbgeo/fibermap", this);
     fFiberMapcmd->SetParameterName("path",/*omittable=*/false);
     fFiberMapcmd->SetGuidance("Write per-fiber geometry map (one row per SiPM fiber) to the given CSV path");
@@ -101,6 +107,7 @@ DREMTubesGeoMessenger::~DREMTubesGeoMessenger(){
     delete fYshiftcmd;
     delete fOrzrotcmd;
     delete fVerrotcmd;
+    delete fRollrotcmd;
     delete fFiberMapcmd;
     delete fTowerMapcmd;
 }
@@ -124,6 +131,10 @@ void DREMTubesGeoMessenger::SetNewValue(G4UIcommand* command, G4String newValue)
     else if(command == fVerrotcmd){
         fDetConstruction->SetVerrot(fVerrotcmd->GetNewDoubleValue(newValue));
         G4cout<<"tbgeo: ver-rotated test-beam setup by "<<fDetConstruction->GetVerrot()<<" rad"<<G4endl;
+    }
+    else if(command == fRollrotcmd){
+        fDetConstruction->SetRollrot(fRollrotcmd->GetNewDoubleValue(newValue));
+        G4cout<<"tbgeo: roll-rotated test-beam setup by "<<fDetConstruction->GetRollrot()<<" rad"<<G4endl;
     }
     else if(command == fFiberMapcmd){
         fDetConstruction->SetFiberMapPath(newValue);
@@ -742,9 +753,11 @@ G4VPhysicalVolume* DREMTubesDetectorConstruction::DefineVolumes() {
     G4double yrot = - fOrzrot;
     G4RotationMatrix rotX = G4RotationMatrix();
     G4RotationMatrix rotY = G4RotationMatrix();
+    G4RotationMatrix rotZ = G4RotationMatrix();
     rotX.rotateX(xrot);
     rotY.rotateY(yrot);
-    G4RotationMatrix rotm = rotY * rotX;
+    rotZ.rotateZ(fRollrot);   // roll about the calorimeter long axis, applied first (survey roll)
+    G4RotationMatrix rotm = rotY * rotX * rotZ;
 
     G4ThreeVector position;
 
