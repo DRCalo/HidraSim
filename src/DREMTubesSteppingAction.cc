@@ -20,6 +20,8 @@
 #include "G4RunManager.hh"
 #include "G4OpBoundaryProcess.hh"
 #include "G4OpticalPhoton.hh"
+#include "G4VProcess.hh"
+#include "G4NavigationHistory.hh"
 
 //Define constructor
 //
@@ -47,6 +49,10 @@ void DREMTubesSteppingAction::UserSteppingAction( const G4Step* step ) {
     //
     AuxSteppingAction( step );
 
+    //Energy balance bookkeeping (before any user kill below)
+    //
+    EnergyBalance( step );
+
     //Save fast signal information
     //
     if( fFullOptic == false ){
@@ -61,6 +67,82 @@ void DREMTubesSteppingAction::UserSteppingAction( const G4Step* step ) {
         //SlowSteppingAction( step );
     } 
 
+}
+
+//Define EnergyBalance() method
+//For every step: available energy before = after + deposited + given to
+//secondaries + mismatch. The mismatch is assigned to the process that
+//limited the step (hadronic -> nuclear binding, decay, ...). A track that
+//leaves (truth absorbers, backscatter disc, world boundary) or is killed
+//takes its available energy into an escape/killed term. Summed over the
+//event the terms give exactly the available energy of the primary.
+//Optical photons are ignored (their energy is not taken from the parent).
+//
+void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
+
+    const G4Track* track = step->GetTrack();
+    const G4ParticleDefinition* def = track->GetParticleDefinition();
+    if ( def == G4OpticalPhoton::Definition() ) return;
+
+    const G4StepPoint* pre = step->GetPreStepPoint();
+    const G4StepPoint* post = step->GetPostStepPoint();
+    const G4VPhysicalVolume* volume = pre->GetTouchableHandle()->GetVolume();
+    const G4double edep = step->GetTotalEnergyDeposit();
+
+    fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
+    if ( volume == fDetConstruction->GetWorldPV() ) {
+        fEventAction->AddBalance( DREMTubesEventAction::kBalEdepWorld, edep );
+    }
+
+    G4double eSec = 0.;
+    if ( const auto* secondaries = step->GetSecondaryInCurrentStep() ) {
+        for ( const G4Track* sec : *secondaries ) {
+            if ( sec->GetParticleDefinition() == G4OpticalPhoton::Definition() ) continue;
+            eSec += DREMTubesEventAction::AvailableEnergy( sec->GetParticleDefinition(), sec->GetKineticEnergy() );
+        }
+    }
+
+    //Does the track leave here (truth absorbers, backscatter disc going back, world boundary)?
+    const G4String& vname = volume->GetName();
+    const G4bool leaves =
+        post->GetStepStatus() == fWorldBoundary ||
+        vname == "leakageabsorberl" || vname == "leakageabsorberd" ||
+        ( volume == fDetConstruction->GetBackscatterPV() &&
+          pre->GetStepStatus() == fGeomBoundary &&
+          pre->GetTouchableHandle()->GetHistory()->GetTopTransform()
+              .TransformAxis( pre->GetMomentumDirection() ).z() < 0. );
+    //fSuspend: the track pauses while its optical photons are tracked first
+    const G4bool alive = track->GetTrackStatus() == fAlive ||
+                         track->GetTrackStatus() == fStopButAlive ||
+                         track->GetTrackStatus() == fSuspend;
+
+    const G4double ePre = DREMTubesEventAction::AvailableEnergy( def, pre->GetKineticEnergy() );
+    //after the step the track carries its available energy if it goes on
+    //(or leaves), nothing if a process ended it (decay, capture, annihilation,
+    //cuts): in that case the whole remainder goes to the mismatch below
+    const G4double ePost = ( alive || leaves ) ?
+        DREMTubesEventAction::AvailableEnergy( def, post->GetKineticEnergy() ) : 0.;
+
+    if ( leaves ) {
+        const G4int pdg = std::abs( def->GetPDGEncoding() );
+        DREMTubesEventAction::BalanceTerm term = DREMTubesEventAction::kBalEscOther;
+        if ( pdg == 12 || pdg == 14 || pdg == 16 ) term = DREMTubesEventAction::kBalEscNu;
+        else if ( pdg == 13 ) term = DREMTubesEventAction::kBalEscMu;
+        else if ( pdg == 2112 ) term = DREMTubesEventAction::kBalEscN;
+        else if ( pdg == 22 ) term = DREMTubesEventAction::kBalEscGamma;
+        else if ( pdg == 11 ) term = DREMTubesEventAction::kBalEscEM;
+        fEventAction->AddBalance( term, ePost );
+    }
+
+    const G4double mismatch = ePre - ePost - edep - eSec;
+    const G4VProcess* proc = post->GetProcessDefinedStep();
+    const G4ProcessType type = proc ? proc->GetProcessType() : fNotDefined;
+    if ( proc && proc->GetProcessName() == "nKiller" ) {
+        fEventAction->AddBalance( DREMTubesEventAction::kBalKilled, mismatch );
+    }
+    else     if ( type == fHadronic ) fEventAction->AddBalance( DREMTubesEventAction::kBalNuclear, mismatch );
+    else if ( type == fDecay ) fEventAction->AddBalance( DREMTubesEventAction::kBalDecay, mismatch );
+    else fEventAction->AddBalance( DREMTubesEventAction::kBalOther, mismatch );
 }
 
 //Define AuxSteppingAction() method

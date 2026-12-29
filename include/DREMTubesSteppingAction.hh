@@ -34,6 +34,7 @@ class DREMTubesSteppingAction : public G4UserSteppingAction {
     public:
         //Constructor
         //
+        void EnergyBalance( const G4Step* step );
         DREMTubesSteppingAction(DREMTubesEventAction* eventAction,
 				const DREMTubesDetectorConstruction* detConstruction,
                                 const G4bool FullOptic );

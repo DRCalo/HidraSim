@@ -89,6 +89,12 @@ DREMTubesRunAction::DREMTubesRunAction( DREMTubesEventAction* eventAction, const
     addD("EscapedEnergyl");
     addD("EscapedEnergyd");
 
+    //Energy balance (sum of the Bal* terms except BalEdepWorld = BalBeam)
+    addD("BalBeam");
+    for (G4int i = 0; i < DREMTubesEventAction::kBalNTerms; ++i) {
+        addD(DREMTubesEventAction::BalanceName(i));
+    }
+
     //Photoelectrons detected (PMT and SiPM)
     addD("NofPMTScinDet");
     addD("NofPMTCherDet");

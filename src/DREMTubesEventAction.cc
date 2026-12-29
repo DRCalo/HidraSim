@@ -71,6 +71,33 @@ G4int DREMTubesEventAction::ColumnId(const std::string& name) const {
     return -1; //never reached: FatalException stops the program
 }
 
+const char* DREMTubesEventAction::BalanceName(G4int term) {
+    static const char* names[kBalNTerms] = {
+        "BalEdep",      //energy deposited anywhere (all volumes, world air included)
+        "BalEdepWorld", //of which in the world air (subset of BalEdep, not added again)
+        "BalEscNu",     //neutrinos leaving (absorbers, backscatter disc, world boundary)
+        "BalEscMu",     //muons leaving (total energy)
+        "BalEscN",      //neutrons leaving (kinetic energy)
+        "BalEscGamma",  //photons leaving
+        "BalEscEM",     //e- (kinetic) and e+ (kinetic + 2 m_e) leaving
+        "BalEscOther",  //other particles leaving
+        "BalNuclear",   //nuclear binding energy lost in hadronic interactions (<0 = released, e.g. n capture)
+        "BalDecay",     //mass not seen in decays (~0, ~m_e per mu decay)
+        "BalKilled",    //tracks killed by physics cuts (neutron time cut, nKiller)
+        "BalOther"};    //rest: should be ~0 (EM, numerical)
+    return names[term];
+}
+
+G4double DREMTubesEventAction::AvailableEnergy(const G4ParticleDefinition* def, G4double ekin) {
+    const G4double baryon = def->GetBaryonNumber();
+    const G4double mass = def->GetPDGMass();
+    if (baryon > 0) return ekin;
+    if (baryon < 0) return ekin + 2.*mass;
+    if (def->GetPDGEncoding() == 11) return ekin;    //e-
+    if (def->GetPDGEncoding() == -11) return ekin + 2.*mass; //e+
+    return ekin + mass;
+}
+
 //Define BeginOfEventAction() and EndOfEventAction() methods
 //
 void DREMTubesEventAction::BeginOfEventAction(const G4Event*) {
@@ -87,6 +114,7 @@ void DREMTubesEventAction::BeginOfEventAction(const G4Event*) {
     EscapedEnergyd = 0.;
     BackscatterEnergy = 0.;
     PSEnergy = 0.;
+    fBalance.fill(0.);
 
     VectorSignals.clear();
     VectorSignalsCher.clear();
@@ -162,6 +190,12 @@ void DREMTubesEventAction::EndOfEventAction(const G4Event* event) {
         analysisManager->FillNtupleDColumn(ColumnId("PrimaryDirX"), direction.x());
         analysisManager->FillNtupleDColumn(ColumnId("PrimaryDirY"), direction.y());
         analysisManager->FillNtupleDColumn(ColumnId("PrimaryDirZ"), direction.z());
+    }
+    analysisManager->FillNtupleDColumn(ColumnId("BalBeam"),
+        primary ? AvailableEnergy(primary->GetParticleDefinition(), primaryParticleEnergy) : 0.);
+    //Energy balance: BalBeam = sum of the Bal* terms
+    for (G4int i = 0; i < kBalNTerms; ++i) {
+        analysisManager->FillNtupleDColumn(ColumnId(BalanceName(i)), fBalance[i]);
     }
     analysisManager->AddNtupleRow();
     //Vector entries in ntuple are automatically filled

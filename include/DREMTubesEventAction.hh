@@ -20,6 +20,8 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <array>
+#include "G4ParticleDefinition.hh"
 
 class DREMTubesEventAction : public G4UserEventAction {
 
@@ -44,6 +46,12 @@ class DREMTubesEventAction : public G4UserEventAction {
         void AddEscapedEnergyd(G4double escapedenergy);
         void AddBackscatterEnergy(G4double energy);
         void AddPSEnergy(G4double de);
+        //Energy balance (truth): one term per way the energy can go,
+        //their sum equals BalBeam event by event (see SteppingAction)
+        enum BalanceTerm { kBalEdep, kBalEdepWorld, kBalEscNu, kBalEscMu, kBalEscN,
+                           kBalEscGamma, kBalEscEM, kBalEscOther, kBalNuclear,
+                           kBalDecay, kBalKilled, kBalOther, kBalNTerms };
+        void AddBalance(BalanceTerm term, G4double e) { fBalance[term] += e; }
 
         //Save vectors in ntuple
 	//
@@ -77,6 +85,11 @@ class DREMTubesEventAction : public G4UserEventAction {
     // RunAction registers the id of each column (SetColumnId),
     // EventAction looks it up (ColumnId) when it fills the ntuple.
     // Adding or removing a column never changes the ids of the others.
+    static const char* BalanceName(G4int term);
+    //Energy a particle can still give to the medium: kinetic energy for
+    //baryons/nuclei and e-, K+2m for e+ and antibaryons (annihilation),
+    //total energy for everything else (photons, mesons, muons, neutrinos)
+    static G4double AvailableEnergy(const G4ParticleDefinition* def, G4double ekin);
     void SetColumnId(const std::string& name, G4int id);
     G4int ColumnId(const std::string& name) const;
     //
@@ -112,6 +125,7 @@ class DREMTubesEventAction : public G4UserEventAction {
         //
    	    std::vector<G4double> VecLeakCounter;
 
+        std::array<G4double, kBalNTerms> fBalance{};
         std::map<std::string, G4int> fColumnId; //Ids of the scalar ntuple columns, by name
         //
 
