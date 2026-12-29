@@ -73,7 +73,7 @@ G4int DREMTubesEventAction::ColumnId(const std::string& name) const {
 
 const char* DREMTubesEventAction::BalanceName(G4int term) {
     static const char* names[kBalNTerms] = {
-        "EBal_Deposited",      //energy deposited anywhere (all volumes, world air included)
+        "EBal_DepositedAir",   //energy deposited outside EnergyDepCalo, PSEnergy, VecLeakCounter (world air, truth absorbers, backscatter disc)
         "EBal_Neutrinos",      //neutrinos leaving (absorbers, backscatter disc, world boundary)
         "EBal_EscMuons",       //muons leaving (total energy)
         "EBal_EscNeutrons",    //neutrons leaving (kinetic energy)

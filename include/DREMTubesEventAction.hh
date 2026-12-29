@@ -47,7 +47,7 @@ class DREMTubesEventAction : public G4UserEventAction {
         void AddBackscatterEnergy(G4double energy);
         void AddPSEnergy(G4double de);
         //Energy balance (truth): one term per way the energy can go,
-        //their sum equals the available energy of the primary event by event
+        //with EnergyDepCalo + PSEnergy + sum(VecLeakCounter) their sum equals the available energy of the primary event by event
         //(PrimaryParticleEnergy + 2 m_e for e+, + m for mesons/muons; see AvailableEnergy)
         enum BalanceTerm { kBalEdep, kBalEscNu, kBalEscMu, kBalEscN,
                            kBalEscGamma, kBalEscEM, kBalEscOther, kBalNuclear,

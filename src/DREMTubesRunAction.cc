@@ -89,8 +89,8 @@ DREMTubesRunAction::DREMTubesRunAction( DREMTubesEventAction* eventAction, const
     addD("EscapedEnergyl");
     addD("EscapedEnergyd");
 
-    //Energy balance: sum of the EBal_* terms = PrimaryParticleEnergy
-    //(+ 2 m_e for e+, + mass for mesons and muons)
+    //Energy balance: EnergyDepCalo + PSEnergy + sum(VecLeakCounter) + sum of the EBal_* terms
+    //= PrimaryParticleEnergy (+ 2 m_e for e+, + mass for mesons and muons)
     for (G4int i = 0; i < DREMTubesEventAction::kBalNTerms; ++i) {
         addD(DREMTubesEventAction::BalanceName(i));
     }

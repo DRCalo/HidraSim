@@ -82,14 +82,28 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
 
     const G4Track* track = step->GetTrack();
     const G4ParticleDefinition* def = track->GetParticleDefinition();
-    if ( def == G4OpticalPhoton::Definition() ) return;
-
     const G4StepPoint* pre = step->GetPreStepPoint();
     const G4StepPoint* post = step->GetPostStepPoint();
     const G4VPhysicalVolume* volume = pre->GetTouchableHandle()->GetVolume();
     const G4double edep = step->GetTotalEnergyDeposit();
 
-    fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
+    //deposits not already in EnergyDepCalo, PSEnergy or VecLeakCounter:
+    //world air, truth absorbers, backscatter disc (same volumes excluded in AuxSteppingAction)
+    const G4bool inAir = volume == fDetConstruction->GetWorldPV() ||
+                         volume == fDetConstruction->GetLeakCntlPV() ||
+                         volume == fDetConstruction->GetLeakCntdPV() ||
+                         volume == fDetConstruction->GetBackscatterPV();
+
+    //Optical photons are not followed: Geant4 does not take their energy from
+    //the parent, so the little they deposit (~20 keV per 20 GeV shower, already
+    //inside EnergyDepCalo) is energy from nowhere: book it as negative EBal_Other
+    if ( def == G4OpticalPhoton::Definition() ) {
+        if ( !inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalOther, -edep );
+        else fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
+        return;
+    }
+
+    if ( inAir ) fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
 
     G4double eSec = 0.;
     if ( const auto* secondaries = step->GetSecondaryInCurrentStep() ) {
