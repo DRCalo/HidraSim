@@ -19,6 +19,7 @@
 #include "G4RunManager.hh"
 #include "G4UnitsTable.hh"
 #include "G4SystemOfUnits.hh"
+#include "Randomize.hh"
 
 //Includers from C++
 //
@@ -69,6 +70,11 @@ DREMTubesRunAction::DREMTubesRunAction( DREMTubesEventAction* eventAction, const
     auto addV = [analysisManager](const G4String& name, std::vector<G4double>& vec) {
         analysisManager->CreateNtupleDColumn(name, vec);
     };
+
+    //Event identification: event number in the run and first seed of the run,
+    //so that each event can be traced back to its job after merging (hadd)
+    addI("EventID");
+    addD("RandomSeed");
 
     //Primary particle
     addD("PrimaryParticleEnergy");
@@ -122,6 +128,12 @@ void DREMTubesRunAction::BeginOfRunAction( const G4Run* Run )  {
     //Save random seeds (optional)
     //
     //G4RunManager::GetRunManager()->SetRandomNumberStore( true );
+
+    //Record the first seed of the master engine, i.e. the first value given
+    //with /random/setSeeds. The master run action runs before the workers
+    //start, so all events of the run see the value of this run.
+    //
+    if (IsMaster()) DREMTubesEventAction::SetRunSeed(G4Random::getTheSeed());
 
     //Open output file, one per Run
     //

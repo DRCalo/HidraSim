@@ -17,6 +17,7 @@
 
 //Includers from C++
 //
+#include <atomic>
 #include <map>
 #include <string>
 #include <vector>
@@ -28,6 +29,10 @@ class DREMTubesEventAction : public G4UserEventAction {
         //
         DREMTubesEventAction();
         void SetSavePrimaryDirection(G4bool value) { fSavePrimaryDirection = value; }
+        //First seed of the master random engine for the current run (set by the
+        //master run action, read by all worker threads); saved as "RandomSeed"
+        static void SetRunSeed(G4long seed) { fRunSeed.store(seed); }
+        static G4long GetRunSeed() { return fRunSeed.load(); }
         //De-constructor
         //
         virtual ~DREMTubesEventAction();
@@ -82,6 +87,7 @@ class DREMTubesEventAction : public G4UserEventAction {
     //
 
     private:
+        static std::atomic<G4long> fRunSeed;
         G4bool fSavePrimaryDirection = false;
         G4double  EnergyScin; //Energy in scintillating fibers
         G4double  EnergyCher; //Energy in Cherenkov fibers

@@ -92,6 +92,8 @@ The parameters controlling the simulated detector response are not stored in the
 | `PrimaryY` | mm | Generation y position of the first primary vertex (0 if there is no primary particle). |
 | `NofSiPMScinDet` | p.e. | Total scintillation signal detected in SiPM-readout fibers. It is the event sum of all entries in `VectorSignals`. |
 | `NofSiPMCherDet` | p.e. | Total Cherenkov signal detected in SiPM-readout fibers. It is the event sum of all entries in `VectorSignalsCher`. |
+| `EventID` | dimensionless | Geant4 event number inside the run (0, 1, ..., N-1). It restarts from 0 at each `/run/beamOn`. |
+| `RandomSeed` | dimensionless | First seed of the master random engine for the run, i.e. the first value given with `/random/setSeeds` (stored as a double, exact up to 2^53). It is the same for all events of a job, so with a different seed per job (`EventID`, `RandomSeed`) identifies each event after the outputs are merged with `hadd`. Rerunning the job with the same macro reproduces the event. |
 
 ### Vector event variables
 

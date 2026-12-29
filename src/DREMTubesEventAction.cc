@@ -55,6 +55,8 @@ DREMTubesEventAction::DREMTubesEventAction()
 //
 DREMTubesEventAction::~DREMTubesEventAction() {}
 
+std::atomic<G4long> DREMTubesEventAction::fRunSeed{0};
+
 //Define SetColumnId() and ColumnId() methods
 //
 void DREMTubesEventAction::SetColumnId(const std::string& name, G4int id) {
@@ -132,6 +134,10 @@ void DREMTubesEventAction::EndOfEventAction(const G4Event* event) {
     const G4double primaryParticleEnergy = primary ? primary->GetKineticEnergy() : 0.;
     const G4int primaryPDGID = primary ? primary->GetPDGcode() : 0;
     const G4ThreeVector primaryPosition = (vertex && primary) ? vertex->GetPosition() : G4ThreeVector();
+
+    //Event identification
+    analysisManager->FillNtupleIColumn(ColumnId("EventID"), event->GetEventID());
+    analysisManager->FillNtupleDColumn(ColumnId("RandomSeed"), static_cast<G4double>(GetRunSeed()));
 
     analysisManager->FillNtupleDColumn(ColumnId("PrimaryParticleEnergy"), primaryParticleEnergy);
     analysisManager->FillNtupleIColumn(ColumnId("PrimaryPDGID"), primaryPDGID);
