@@ -139,6 +139,13 @@ Note: the test-beam simulated platform can be shifted in x and y directions as i
    /tbgeo/vertrot <> [<Unit>]
    ```
 
+### Production cuts in the calorimeter only
+The calorimeter modules (absorber tubes and fibres) form the Geant4 region `Calorimeter`. Its production cut can be set independently of the rest of the world (beam line, leakage counters, air) from the macro card, after `/run/initialize`, e.g.:
+   ```
+   /run/setCutForRegion Calorimeter 0.03 mm
+   ```
+Without this command the region uses the default cut (the same as the rest of the world), so the results do not change. `/run/dumpCouples` prints the cuts in use for each material and region.
+
 ### Build, compile and execute on Mac/Linux
 1. git clone the repo
    ```sh
