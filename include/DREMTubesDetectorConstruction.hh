@@ -21,6 +21,7 @@
 
 //Includers from C++
 //
+#include <map>
 #include <vector>
 #include <string>
 
@@ -82,6 +83,13 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         G4int GetSiPMID(const G4int& cpno ) const; 
         G4int GetSiPMTower(const G4int& town ) const;
 
+        G4double GetTubeRadius() const { return fTubeRadius; }
+        G4double GetPackingFactor() const;
+        const std::map<std::string, std::string>& GetMaterials() const { return fMaterials; }
+        G4double GetConstructedXshift() const { return fConstructedXshift; }
+        G4double GetConstructedYshift() const { return fConstructedYshift; }
+        G4double GetConstructedOrzrot() const { return fConstructedOrzrot; }
+        G4double GetConstructedVerrot() const { return fConstructedVerrot; }
         G4double GetXshift() const {return fXshift;};
         G4double GetYshift() const {return fYshift;};
         G4double GetOrzrot() const {return fOrzrot;};
@@ -122,6 +130,7 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
                             G4double lx, ly; std::string pvName; };
         std::vector<ModulePlacement> fModulePlacements;
         std::vector<FiberLocal> fFiberLocals;
+        std::map<std::string, std::string> fMaterials;
         G4double fTubeRadius{1.*mm}; //tube radius, for row/column binning tolerance
         G4double fModuleX{0.}, fModuleY{0.}; //module footprint (width,height), for tower map
         //Write the per-fiber CSV to fFiberMapPath (called once, master thread).
@@ -146,6 +155,10 @@ class DREMTubesDetectorConstruction : public G4VUserDetectorConstruction {
         //Parameters selectable via UI
         //
         G4double fXshift{0.}, fYshift{0.}, fVerrot{0.}, fOrzrot{0.};
+        // Alignment used by the last geometry construction. Idle-state UI
+        // changes can otherwise describe settings not yet applied to volumes.
+        G4double fConstructedXshift{0.}, fConstructedYshift{0.};
+        G4double fConstructedVerrot{0.}, fConstructedOrzrot{0.};
 
         //Paths for the geometry maps; empty = disabled
         //

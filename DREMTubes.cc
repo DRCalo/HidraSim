@@ -10,6 +10,7 @@
 #include "DREMTubesDetectorConstruction.hh"
 #include "DREMTubesActionInitialization.hh"
 #include "DREMTubesPhysicsList.hh"
+#include "DREMTubesRunMetadata.hh"
 
 // Includers from Geant4
 //
@@ -25,6 +26,9 @@
 #include "Randomize.hh"
 #include "G4VisExecutive.hh"
 #include "G4UIExecutive.hh"
+
+#include <string>
+#include <vector>
 
 // G4err output for usage error
 //
@@ -79,6 +83,9 @@ int main(int argc, char** argv) {
     //
     if (FullOptic){ G4cout<<"DREMTubes-> Run with full optical description"<<G4endl; } 
   
+    // A UI backend may consume command-line arguments during initialization.
+    const std::vector<std::string> arguments(argv, argv + argc);
+
     // Detect interactive mode (if no macro provided) and define UI session
     //
     G4UIExecutive* ui = nullptr;
@@ -121,6 +128,7 @@ int main(int argc, char** argv) {
 
     // Get the pointer to the User Interface manager
     auto UImanager = G4UImanager::GetUIpointer();
+    hidra_run_metadata::Initialize(arguments, macro, custom_pl);
 
     // Process macro or start UI session
     //
