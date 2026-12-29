@@ -90,9 +90,6 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
     const G4double edep = step->GetTotalEnergyDeposit();
 
     fEventAction->AddBalance( DREMTubesEventAction::kBalEdep, edep );
-    if ( volume == fDetConstruction->GetWorldPV() ) {
-        fEventAction->AddBalance( DREMTubesEventAction::kBalEdepWorld, edep );
-    }
 
     G4double eSec = 0.;
     if ( const auto* secondaries = step->GetSecondaryInCurrentStep() ) {
@@ -137,10 +134,7 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
     const G4double mismatch = ePre - ePost - edep - eSec;
     const G4VProcess* proc = post->GetProcessDefinedStep();
     const G4ProcessType type = proc ? proc->GetProcessType() : fNotDefined;
-    if ( proc && proc->GetProcessName() == "nKiller" ) {
-        fEventAction->AddBalance( DREMTubesEventAction::kBalKilled, mismatch );
-    }
-    else     if ( type == fHadronic ) fEventAction->AddBalance( DREMTubesEventAction::kBalNuclear, mismatch );
+    if ( type == fHadronic ) fEventAction->AddBalance( DREMTubesEventAction::kBalNuclear, mismatch );
     else if ( type == fDecay ) fEventAction->AddBalance( DREMTubesEventAction::kBalDecay, mismatch );
     else fEventAction->AddBalance( DREMTubesEventAction::kBalOther, mismatch );
 }

@@ -73,18 +73,16 @@ G4int DREMTubesEventAction::ColumnId(const std::string& name) const {
 
 const char* DREMTubesEventAction::BalanceName(G4int term) {
     static const char* names[kBalNTerms] = {
-        "BalEdep",      //energy deposited anywhere (all volumes, world air included)
-        "BalEdepWorld", //of which in the world air (subset of BalEdep, not added again)
-        "BalEscNu",     //neutrinos leaving (absorbers, backscatter disc, world boundary)
-        "BalEscMu",     //muons leaving (total energy)
-        "BalEscN",      //neutrons leaving (kinetic energy)
-        "BalEscGamma",  //photons leaving
-        "BalEscEM",     //e- (kinetic) and e+ (kinetic + 2 m_e) leaving
-        "BalEscOther",  //other particles leaving
-        "BalNuclear",   //nuclear binding energy lost in hadronic interactions (<0 = released, e.g. n capture)
-        "BalDecay",     //mass not seen in decays (~0, ~m_e per mu decay)
-        "BalKilled",    //tracks killed by physics cuts (neutron time cut, nKiller)
-        "BalOther"};    //rest: should be ~0 (EM, numerical)
+        "EBal_Deposited",      //energy deposited anywhere (all volumes, world air included)
+        "EBal_Neutrinos",      //neutrinos leaving (absorbers, backscatter disc, world boundary)
+        "EBal_EscMuons",       //muons leaving (total energy)
+        "EBal_EscNeutrons",    //neutrons leaving (kinetic energy)
+        "EBal_EscPhotons",     //photons leaving
+        "EBal_EscElectrons",   //e- (kinetic) and e+ (kinetic + 2 m_e) leaving
+        "EBal_EscHadrons",     //other particles leaving (p, pi, K, ions; kinetic for baryons, total otherwise)
+        "EBal_NuclearBinding", //nuclear binding energy lost in hadronic interactions (<0 = released, e.g. n capture)
+        "EBal_Decays",         //mass not seen in decays (~ -m_e per mu+ decay: the e+ annihilates with an atomic e-)
+        "EBal_Other"};         //rest, ~0: EM, neutron time cut (nKiller), numerical
     return names[term];
 }
 
@@ -191,9 +189,7 @@ void DREMTubesEventAction::EndOfEventAction(const G4Event* event) {
         analysisManager->FillNtupleDColumn(ColumnId("PrimaryDirY"), direction.y());
         analysisManager->FillNtupleDColumn(ColumnId("PrimaryDirZ"), direction.z());
     }
-    analysisManager->FillNtupleDColumn(ColumnId("BalBeam"),
-        primary ? AvailableEnergy(primary->GetParticleDefinition(), primaryParticleEnergy) : 0.);
-    //Energy balance: BalBeam = sum of the Bal* terms
+    //Energy balance: sum of the EBal_* terms = available energy of the primary
     for (G4int i = 0; i < kBalNTerms; ++i) {
         analysisManager->FillNtupleDColumn(ColumnId(BalanceName(i)), fBalance[i]);
     }

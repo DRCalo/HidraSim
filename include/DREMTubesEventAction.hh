@@ -47,10 +47,11 @@ class DREMTubesEventAction : public G4UserEventAction {
         void AddBackscatterEnergy(G4double energy);
         void AddPSEnergy(G4double de);
         //Energy balance (truth): one term per way the energy can go,
-        //their sum equals BalBeam event by event (see SteppingAction)
-        enum BalanceTerm { kBalEdep, kBalEdepWorld, kBalEscNu, kBalEscMu, kBalEscN,
+        //their sum equals the available energy of the primary event by event
+        //(PrimaryParticleEnergy + 2 m_e for e+, + m for mesons/muons; see AvailableEnergy)
+        enum BalanceTerm { kBalEdep, kBalEscNu, kBalEscMu, kBalEscN,
                            kBalEscGamma, kBalEscEM, kBalEscOther, kBalNuclear,
-                           kBalDecay, kBalKilled, kBalOther, kBalNTerms };
+                           kBalDecay, kBalOther, kBalNTerms };
         void AddBalance(BalanceTerm term, G4double e) { fBalance[term] += e; }
 
         //Save vectors in ntuple
