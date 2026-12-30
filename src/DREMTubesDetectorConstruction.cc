@@ -84,6 +84,8 @@ DREMTubesGeoMessenger::DREMTubesGeoMessenger(DREMTubesDetectorConstruction* DetC
     fRollrotcmd->SetGuidance("(beam direction), applied before vertrot/horizrot: R = rotY(-horizrot) rotX(-vertrot) rotZ(rollrot).");
     fRollrotcmd->SetDefaultUnit("deg");
     fRollrotcmd->SetDefaultValue(0.);
+    // The roll is used only when the geometry is built: reject it after /run/initialize
+    fRollrotcmd->AvailableForStates(G4State_PreInit);
     fFiberMapcmd = new G4UIcmdWithAString("/tbgeo/fibermap", this);
     fFiberMapcmd->SetParameterName("path",/*omittable=*/false);
     fFiberMapcmd->SetGuidance("Write per-fiber geometry map (one row per SiPM fiber) to the given CSV path");
