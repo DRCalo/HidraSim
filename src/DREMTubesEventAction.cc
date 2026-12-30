@@ -18,6 +18,7 @@
 #include "G4AnalysisManager.hh"
 #include "G4RunManager.hh"
 #include "G4Event.hh"
+#include "G4Run.hh"
 #include "G4UnitsTable.hh"
 #include "Randomize.hh"
 #include "G4Exception.hh"
@@ -136,6 +137,8 @@ void DREMTubesEventAction::EndOfEventAction(const G4Event* event) {
     const G4ThreeVector primaryPosition = (vertex && primary) ? vertex->GetPosition() : G4ThreeVector();
 
     //Event identification
+    const G4Run* currentRun = G4RunManager::GetRunManager()->GetCurrentRun();
+    analysisManager->FillNtupleIColumn(ColumnId("RunID"), currentRun ? currentRun->GetRunID() : -1);
     analysisManager->FillNtupleIColumn(ColumnId("EventID"), event->GetEventID());
     analysisManager->FillNtupleDColumn(ColumnId("RandomSeed"), static_cast<G4double>(GetRunSeed()));
 

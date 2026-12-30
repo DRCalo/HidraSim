@@ -71,8 +71,9 @@ DREMTubesRunAction::DREMTubesRunAction( DREMTubesEventAction* eventAction, const
         analysisManager->CreateNtupleDColumn(name, vec);
     };
 
-    //Event identification: event number in the run and first seed of the run,
-    //so that each event can be traced back to its job after merging (hadd)
+    //Event identification: run number, event number in the run and first seed
+    //of the run, so that each event can be traced back to its job after merging (hadd)
+    addI("RunID");
     addI("EventID");
     addD("RandomSeed");
 
