@@ -20,6 +20,8 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <array>
+class G4ParticleDefinition;
 
 class DREMTubesEventAction : public G4UserEventAction {
 
@@ -44,6 +46,13 @@ class DREMTubesEventAction : public G4UserEventAction {
         void AddEscapedEnergyd(G4double escapedenergy);
         void AddBackscatterEnergy(G4double energy);
         void AddPSEnergy(G4double de);
+        //Energy balance (truth): one term per way the energy can go,
+        //with EnergyDepCalo + PSEnergy + sum(VecLeakCounter) their sum equals the available energy of the primary event by event
+        //(PrimaryParticleEnergy + 2 m_e for e+, + m for mesons/muons; see AvailableEnergy)
+        enum BalanceTerm { kBalEdepAir, kBalEscNu, kBalEscMu, kBalEscN,
+                           kBalEscGamma, kBalEscEM, kBalEscOther, kBalNuclear,
+                           kBalDecay, kBalOther, kBalNTerms };
+        void AddBalance(BalanceTerm term, G4double e) { fBalance[term] += e; }
 
         //Save vectors in ntuple
 	//
@@ -77,6 +86,12 @@ class DREMTubesEventAction : public G4UserEventAction {
     // RunAction registers the id of each column (SetColumnId),
     // EventAction looks it up (ColumnId) when it fills the ntuple.
     // Adding or removing a column never changes the ids of the others.
+    static const char* BalanceName(G4int term);
+    //Energy a particle can still give to the medium (definition and table
+    //in DREMTubesEventAction.cc): K for nucleons/nuclei and e-, K + m - m_p
+    //for hyperons, K + m + |B| m_p for antibaryons, K + 2 m_e for e+,
+    //K + m for everything else
+    static G4double AvailableEnergy(const G4ParticleDefinition* def, G4double ekin);
     void SetColumnId(const std::string& name, G4int id);
     G4int ColumnId(const std::string& name) const;
     //
@@ -112,6 +127,7 @@ class DREMTubesEventAction : public G4UserEventAction {
         //
    	    std::vector<G4double> VecLeakCounter;
 
+        std::array<G4double, kBalNTerms> fBalance{};
         std::map<std::string, G4int> fColumnId; //Ids of the scalar ntuple columns, by name
         //
 

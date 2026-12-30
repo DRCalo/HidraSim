@@ -15,6 +15,7 @@
 //
 #include "G4UserSteppingAction.hh"
 #include "G4Types.hh"
+#include "G4TrackStatus.hh"
 
 //Forward declarations from Geant4
 //
@@ -48,6 +49,7 @@ class DREMTubesSteppingAction : public G4UserSteppingAction {
         //Retrieve auxialiry info from Step
         //
         void AuxSteppingAction( const G4Step* step );
+        void EnergyBalance( const G4Step* step, G4TrackStatus statusBefore ); //per-step energy balance (EBal_* columns)
 
         //Fast signal simulation (no optical photon propagation)
         //fFullOptic == false
