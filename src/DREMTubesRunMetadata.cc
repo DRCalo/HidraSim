@@ -3,6 +3,7 @@
 // particles, draw random numbers, or change the configuration of a later run.
 #include "DREMTubesRunMetadata.hh"
 #include "DREMTubesDetectorConstruction.hh"
+#include "DREMTubesGeoPar.hh"
 #include "DREMTubesSignalHelper.hh"
 
 #ifdef DREMTUBES_HAS_GIT_VERSION
@@ -218,17 +219,19 @@ Json GetPhysics()
 
 Json GetGeometry(const DREMTubesDetectorConstruction& detector)
 {
+    const auto& geometry = detector.GetGeometry();
     return {
-        {"n_modules_x", NofmodulesX},
-        {"n_modules_y", NofmodulesY},
-        {"active_modules", NoModulesActive},
-        {"fibers_columns", NofFiberscolumn},
-        {"fibers_rows", NofFibersrow},
-        {"module_length_mm", moduleZ / mm},
+        {"layout", geometry.name},
+        {"n_modules_x", geometry.moduleColumns},
+        {"n_modules_y", geometry.moduleRows},
+        {"active_modules", geometry.ActiveTowerCount()},
+        {"fibers_columns", geometry.fiberColumns},
+        {"fibers_rows", geometry.fiberRows},
+        {"module_length_mm", geometry.moduleLengthMm},
         {"tube_radius_mm", detector.GetTubeRadius() / mm},
         {"materials", detector.GetMaterials()},
         {"packing_factor", detector.GetPackingFactor()},
-        {"rotated_modules", irot},
+        {"rotated_modules", geometry.rotateModules},
         {"x_shift_mm", detector.GetConstructedXshift() / mm},
         {"y_shift_mm", detector.GetConstructedYshift() / mm},
         {"horizontal_rotation_deg", detector.GetConstructedOrzrot() / deg},
@@ -241,8 +244,8 @@ Json GetGeometry(const DREMTubesDetectorConstruction& detector)
             {"downstream_truth_leakage", TruthLeakageIn},
             {"backscatter_truth_leakage", BackscatterIn}
         }},
-        {"module_map", modflag},
-        {"sipm_modules", SiPMMod}
+        {"module_map", geometry.towerIds},
+        {"sipm_modules", geometry.sipmTowerIds}
     };
 }
 

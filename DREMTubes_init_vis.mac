@@ -1,5 +1,6 @@
 #Uncomment the /tbgeo paramenters below for geometry visualization
 #with non-default parameters
+#/tbgeo/geometry tb25
 #/tbgeo/xshift x mm
 #/tbgeo/yshift y mm
 #/tbgeo/horizrot theta deg
