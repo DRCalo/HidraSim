@@ -45,14 +45,19 @@ DREMTubesSteppingAction::~DREMTubesSteppingAction() {}
 //
 void DREMTubesSteppingAction::UserSteppingAction( const G4Step* step ) {
     
+    //Track status set by Geant4 for this step, before AuxSteppingAction
+    //kills the tracks entering the truth absorbers: it tells a track that
+    //leaves (still alive) from one a process already ended (decay, capture...)
+    //
+    const G4TrackStatus statusBefore = step->GetTrack()->GetTrackStatus();
+
     //Save auxiliary information
     //
     AuxSteppingAction( step );
 
-    //Energy balance bookkeeping (after AuxSteppingAction: tracks it killed
-    //in the truth absorbers are handled as leaving, with their post-step energy)
+    //Energy balance bookkeeping
     //
-    EnergyBalance( step );
+    EnergyBalance( step, statusBefore );
 
     //Save fast signal information
     //
@@ -79,7 +84,7 @@ void DREMTubesSteppingAction::UserSteppingAction( const G4Step* step ) {
 //event the terms give exactly the available energy of the primary.
 //Optical photons are ignored (their energy is not taken from the parent).
 //
-void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
+void DREMTubesSteppingAction::EnergyBalance( const G4Step* step, G4TrackStatus statusBefore ) {
 
     const G4Track* track = step->GetTrack();
     const G4ParticleDefinition* def = track->GetParticleDefinition();
@@ -108,19 +113,27 @@ void DREMTubesSteppingAction::EnergyBalance( const G4Step* step ) {
         }
     }
 
-    //Does the track leave here (truth absorbers, backscatter disc going back, world boundary)?
+    //Is the track still alive after the physics of this step (status before
+    //AuxSteppingAction)? fSuspend: the track pauses while its optical photons
+    //are tracked first, then goes on from the post-step point
+    const G4bool alive = statusBefore == fAlive ||
+                         statusBefore == fStopButAlive ||
+                         statusBefore == fSuspend;
+
+    //Does the track leave here? World boundary (Geant4 has already set
+    //fStopAndKill), or alive and killed by AuxSteppingAction in the truth
+    //absorbers or in the backscatter disc going back. A track that a process
+    //ended in this step (e.g. a decay in flight in an absorber) does not
+    //leave: its energy went to the secondaries and the mismatch below.
     const G4bool leaves =
         post->GetStepStatus() == fWorldBoundary ||
-        volume == fDetConstruction->GetLeakCntlPV() ||
-        volume == fDetConstruction->GetLeakCntdPV() ||
-        ( volume == fDetConstruction->GetBackscatterPV() &&
-          pre->GetStepStatus() == fGeomBoundary &&
-          pre->GetTouchableHandle()->GetHistory()->GetTopTransform()
-              .TransformAxis( pre->GetMomentumDirection() ).z() < 0. );
-    //fSuspend: the track pauses while its optical photons are tracked first
-    const G4bool alive = track->GetTrackStatus() == fAlive ||
-                         track->GetTrackStatus() == fStopButAlive ||
-                         track->GetTrackStatus() == fSuspend;
+        ( alive &&
+          ( volume == fDetConstruction->GetLeakCntlPV() ||
+            volume == fDetConstruction->GetLeakCntdPV() ||
+            ( volume == fDetConstruction->GetBackscatterPV() &&
+              pre->GetStepStatus() == fGeomBoundary &&
+              pre->GetTouchableHandle()->GetHistory()->GetTopTransform()
+                  .TransformAxis( pre->GetMomentumDirection() ).z() < 0. ) ) );
 
     const G4double ePre = DREMTubesEventAction::AvailableEnergy( def, pre->GetKineticEnergy() );
     //after the step the track carries its available energy if it goes on
