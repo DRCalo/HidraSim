@@ -32,8 +32,7 @@ DREMTubesSignalHelper* DREMTubesSignalHelper::Instance(){
 //
 G4double DREMTubesSignalHelper::ApplyBirks( const G4double& de, const G4double& steplength ) {
 		
-    const G4double k_B = 0.126; //Birks constant
-    return (de/steplength) / ( 1+k_B*(de/steplength) ) * steplength;
+    return (de/steplength) / ( 1+fk_B*(de/steplength) ) * steplength;
 
 }
 
@@ -41,7 +40,7 @@ G4double DREMTubesSignalHelper::ApplyBirks( const G4double& de, const G4double& 
 //
 G4int DREMTubesSignalHelper::SmearSSignalPMT( const G4double& satde ) {
 		
-    return G4Poisson(satde*9.5);
+    return G4Poisson(satde*fScinPEPerMeV);
 		
 }
 
@@ -49,7 +48,7 @@ G4int DREMTubesSignalHelper::SmearSSignalPMT( const G4double& satde ) {
 //
 G4int DREMTubesSignalHelper::SmearCSignalPMT( ){
 		
-    return G4Poisson(0.153);
+    return G4Poisson(fCherPEPerPhoton);
 
 }
 
@@ -57,7 +56,7 @@ G4int DREMTubesSignalHelper::SmearCSignalPMT( ){
 //
 G4int DREMTubesSignalHelper::SmearSSignalSiPM( const G4double& satde ) {
 		
-    return G4Poisson(satde*9.5);
+    return G4Poisson(satde*fScinPEPerMeV);
 		
 }
 
@@ -65,7 +64,7 @@ G4int DREMTubesSignalHelper::SmearSSignalSiPM( const G4double& satde ) {
 //
 G4int DREMTubesSignalHelper::SmearCSignalSiPM( ){
 		
-    return G4Poisson(0.153);
+    return G4Poisson(fCherPEPerPhoton);
 
 }
 

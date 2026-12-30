@@ -10,6 +10,7 @@
 #include "DREMTubesDetectorConstruction.hh"
 #include "DREMTubesActionInitialization.hh"
 #include "DREMTubesPhysicsList.hh"
+#include "DREMTubesRunMetadata.hh"
 
 // Includers from Geant4
 //
@@ -20,10 +21,14 @@
 #endif
 #include "G4UImanager.hh"
 #include "G4UIcommand.hh"
+#include "G4GenericMessenger.hh"
 #include "FTFP_BERT.hh"
 #include "Randomize.hh"
 #include "G4VisExecutive.hh"
 #include "G4UIExecutive.hh"
+
+#include <string>
+#include <vector>
 
 // G4err output for usage error
 //
@@ -78,6 +83,9 @@ int main(int argc, char** argv) {
     //
     if (FullOptic){ G4cout<<"DREMTubes-> Run with full optical description"<<G4endl; } 
   
+    // A UI backend may consume command-line arguments during initialization.
+    const std::vector<std::string> arguments(argv, argv + argc);
+
     // Detect interactive mode (if no macro provided) and define UI session
     //
     G4UIExecutive* ui = nullptr;
@@ -103,7 +111,14 @@ int main(int argc, char** argv) {
 
     runManager->SetUserInitialization(new DREMTubesPhysicsList(custom_pl, FullOptic ));
   
-    auto actionInitialization = new DREMTubesActionInitialization( DetConstruction, FullOptic );
+    G4bool savePrimaryDirection = false;
+    G4GenericMessenger outputMessenger(nullptr, "/hidra/output/", "HidraSim output settings");
+    auto& directionCommand = outputMessenger.DeclareProperty(
+        "savePrimaryDirection", savePrimaryDirection, "Save the initial primary direction in the ROOT ntuple");
+    directionCommand.SetStates(G4State_PreInit);
+    directionCommand.SetToBeBroadcasted(false);
+
+    auto actionInitialization = new DREMTubesActionInitialization( DetConstruction, FullOptic, savePrimaryDirection );
     runManager->SetUserInitialization(actionInitialization);
   
     // Initialize visualization
@@ -113,6 +128,7 @@ int main(int argc, char** argv) {
 
     // Get the pointer to the User Interface manager
     auto UImanager = G4UImanager::GetUIpointer();
+    hidra_run_metadata::Initialize(arguments, macro, custom_pl);
 
     // Process macro or start UI session
     //

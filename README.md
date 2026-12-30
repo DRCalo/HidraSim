@@ -21,6 +21,7 @@
       </ul>
     </li>
     <li><a href="#available-datasets-and-analyses">Available datasets and analyses</a></li>
+    <li><a href="#run-metadata">Run metadata</a></li>
     <li><a href="#output-variables">Output variables</a></li>
     <li>
       <a href="#how-to">How to</a>
@@ -53,10 +54,71 @@ The project targets a standalone Geant4 simulation of the Dual-Readout tubes-bas
 - Dual-Readout Calorimetry Meeting 21/7/2021, **DREMTubes: A Geant4 simulation of the DR tubes prototype 2021 beam tests** [![Website shields.io](https://img.shields.io/website-up-down-green-red/http/shields.io.svg)](https://indico.cern.ch/event/1061304/contributions/4460441/attachments/2285253/3883980/DR_lopezzot_21_7_2021.pdf)
 
 
+## Run metadata
+
+Each `/run/beamOn` writes a JSON file beside the ROOT file, replacing the
+`.root` extension with `.metadata.json`. The default is
+`DREMTubesout_Run<runID>.metadata.json`. If a macro opens `results/mu1.root`,
+the metadata goes to `results/mu1.metadata.json`. The master writes the run
+settings before processing events and updates the timing fields after writing
+and closing the ROOT file. Both writes use an atomic rename. If the process
+stops before the update, `end_time` and `elapsed_time_s` remain `null`.
+A metadata write failure is fatal. Use distinct filenames or directories to
+avoid overwriting runs.
+
+| JSON field | Contents |
+| --- | --- |
+| `schema_version`, `run_id`, `requested_events`, `threads` | Schema version 1, run identifier, requested event count and worker count. |
+| `software` | Git commit and edits to tracked files. CMake refreshes Git information on each build. Unknown values are `null`. |
+| `start_time`, `end_time` | UTC timestamps with one-second precision, e.g. `2026-12-29 14:32:15 UTC`. |
+| `elapsed_time_s` | Seconds from the start of metadata collection through ROOT file closure, measured with a steady clock and including fractional seconds. |
+| `hostname` | Hostname of the machine running the simulation, or `null` if unavailable. |
+| `geant4_version_compile_time` | Version string from the Geant4 headers used to build HidraSim. |
+| `geant4_version_runtime` | Version banner from the Geant4 kernel running the simulation. Its format differs from the header string even for the same release. |
+| `command_line`, `macro_path`, `commands_through_run_start` | Original arguments, `-m` path or `null`, and commands through this run start, including nested macros. |
+| `random` | Master engine, initial seed inputs and seed source. |
+| `physics` | Reference list, available dataset versions and production cuts. |
+| `geometry` | Constructed alignment, dimensions, materials, module maps and ancillary volumes. |
+| `signal_helper_defaults` | Birks constant, photoelectron yields and attenuation lengths for the fast readout. |
+| `output.save_primary_direction` | Whether the ROOT tree includes primary direction components. |
+
+**Replaying a scan.** Beam settings are recorded through the `/gps/` commands
+in `commands_through_run_start`. `random.initial_seeds` records the latest `/random/setSeeds` inputs
+or the engine's default seed. Restoring an engine from a file sets this field
+to `null` until reseeding. The random stream advances between runs, so replaying
+a later run may require the earlier runs or a saved engine state.
+
+**Physics.** `physics.datasets` maps dataset names to versions derived from
+existing runtime directories such as `G4NDL4.7.1`. Missing or unversioned
+directories are skipped. Availability alone does not establish use in an event.
+`production_cuts_mm` gives the world range cuts for photons, electrons, positrons
+and protons. Regions with their own cuts appear in `region_production_cuts_mm`.
+
+**Geometry.** Alignment reflects the last construction, even if a later
+`/tbgeo/` command appears in the history. The fast model estimates SiPM signals
+from fibre interactions. The material summary omits the window and sensor.
+`geometry.sipm_modules` gives the tower order in both signal vectors.
+
+Each entry in `geometry.ancillary_volumes` is `true` if the corresponding volume is
+present and `false` otherwise. The ROOT branches remain present in both cases.
+
+| Ancillary volume | ROOT measurement |
+| --- | --- |
+| `preshower` | `PSEnergy` |
+| `lateral_leakage` | All entries of `VecLeakCounter` except the last |
+| `tail_catcher` | Last entry of `VecLeakCounter` |
+| `lateral_truth_leakage` | `EscapedEnergyl` |
+| `downstream_truth_leakage` | `EscapedEnergyd` |
+| `backscatter_truth_leakage` | `BackscatterEnergy` |
+
 <!-- Output variables: -->
 ## Output variables
 
-Each run writes a ROOT file named `DREMTubesout_Run<runID>.root`. The output ntuple is named `DREMTubesout` and is filled once per event. Values are written in Geant4 internal units, so energies are in MeV and positions or distances are in mm unless stated otherwise. Signal variables are simulated detected photoelectron counts, abbreviated as p.e.
+The default ROOT filename is `DREMTubesout_Run<runID>.root`. The output ntuple is named `DREMTubesout` and is filled once per event. Values are written in Geant4 internal units, so energies are in MeV and positions or distances are in mm unless stated otherwise. Signal variables are simulated detected photoelectron counts, abbreviated as p.e.
+
+The primary-particle branches (`PrimaryParticleEnergy`, `PrimaryPDGID`, `PrimaryX`, `PrimaryY`, and the optional `PrimaryDirX`, `PrimaryDirY`, and `PrimaryDirZ`) are read from the first particle of the first primary vertex at generation. An event without a primary particle stores `0` for these branches.
+
+Add `/hidra/output/savePrimaryDirection true` to the macro before `/run/initialize` to save `PrimaryDirX`, `PrimaryDirY`, and `PrimaryDirZ`. These are the components of the primary momentum unit vector at generation in global coordinates. The branches are disabled by default. An event without a primary particle or with a primary at zero momentum stores `(0, 0, 0)`. With this option enabled, let the run action open the ROOT file. A file opened with `/analysis/openFile` before the first run causes a fatal error.
 
 ### Detector-response parameters
 
@@ -78,14 +140,14 @@ The parameters controlling the simulated detector response are not stored in the
 | `NofPMTCherDet` | p.e. | Total Cherenkov signal detected in PMT-readout towers. It is the event sum of all entries in `VecCPMT`. |
 | `NofPMTScinDet` | p.e. | Total scintillation signal detected in PMT-readout towers. It is the event sum of all entries in `VecSPMT`. |
 | `EnergyDepCalo` | MeV | Energy deposited in the calorimeter. It is the sum of `VecTowerE` (steel tubes, fiber cladding and core of all towers) plus the energy deposited in the air of the calorimeter structure (gaps between the tubes inside the modules and the `Calorimeter`/`CalorimeterBox` envelopes; about 0.5 MeV for a 20 GeV electron). The world volume, preshower volumes, leakage counters (`leakbox`), truth-leakage absorber volumes, and the backscattering detector plane (`truthLeakFront`) are excluded. Invisible energy and energy escaping the detector (see `EscapedEnergyl`, `EscapedEnergyd`, `BackscatterEnergy`) are not included. |
-| `PrimaryParticleEnergy` | MeV | Kinetic energy of the primary particle, saved from the primary track at its first step. |
-| `PrimaryPDGID` | dimensionless | PDG particle ID of the primary particle. |
+| `PrimaryParticleEnergy` | MeV | Kinetic energy of the first particle of the first primary vertex at generation (0 if absent). |
+| `PrimaryPDGID` | dimensionless | PDG particle ID of the first particle of the first primary vertex (0 if absent). |
 | `BackscatterEnergy` | MeV | Sum of the kinetic energies of all tracks crossing the backscattering detector plane `truthLeakFront` moving upstream along the calorimeter axis, regardless of particle species. The kinetic energy is evaluated at the boundary crossing, and each track is killed after being counted. |
 | `EscapedEnergyl` | MeV | Sum of kinetic energies of tracks entering the lateral truth-leakage absorber volume `leakageabsorberl`; the track is killed after being counted. |
 | `EscapedEnergyd` | MeV | Sum of kinetic energies of tracks entering the longitudinal/downstream truth-leakage absorber volume `leakageabsorberd`; the track is killed after being counted. |
 | `PSEnergy` | MeV | Total energy deposited in the preshower scintillator and lead volumes (if included in the simulation inside include/DREMTubesGeoPar.hh). |
-| `PrimaryX` | mm | Primary-particle x position saved from the primary track at its first step. |
-| `PrimaryY` | mm | Primary-particle y position saved from the primary track at its first step. |
+| `PrimaryX` | mm | Generation x position of the first primary vertex (0 if there is no primary particle). |
+| `PrimaryY` | mm | Generation y position of the first primary vertex (0 if there is no primary particle). |
 | `NofSiPMScinDet` | p.e. | Total scintillation signal detected in SiPM-readout fibers. It is the event sum of all entries in `VectorSignals`. |
 | `NofSiPMCherDet` | p.e. | Total Cherenkov signal detected in SiPM-readout fibers. It is the event sum of all entries in `VectorSignalsCher`. |
 
@@ -156,6 +218,10 @@ Note: the test-beam simulated platform can be shifted in x and y directions as i
    ```
 
 ### Build, compile and execute on Mac/Linux
+The build requires `nlohmann/json` version 3.2.0 or later, including its CMake
+package configuration. For a nonstandard installation, pass
+`-Dnlohmann_json_DIR=/path/to/share/cmake/nlohmann_json` to CMake.
+
 1. git clone the repo
    ```sh
    git clone https://github.com/DRCalo/HidraSim.git
