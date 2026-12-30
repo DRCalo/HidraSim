@@ -169,7 +169,7 @@ The `EBal_*` columns close the energy conservation event by event with direct te
 EnergyDepCalo + PSEnergy + sum(VecLeakCounter) + sum(EBal_*) = PrimaryParticleEnergy + m_extra
 ```
 
-with `m_extra` = 2 m_e for a positron, the mass for mesons and muons, 0 for electrons, protons and neutrons. The closure is at the 1e-6 level: `EnergyDepCalo` also contains the energy deposited by optical photons (about 20 keV for a 20 GeV shower), which Geant4 does not take from the parent particle (issue #44). The formula assumes one primary particle per event, because `PrimaryParticleEnergy` describes only the first one.
+with `m_extra` = available energy - K of the primary: 2 m_e for a positron, the mass for mesons and muons, m + |B| m_p for antibaryons, m - m_p for hyperons, 0 for electrons, protons and neutrons. The closure is at the 1e-6 level: `EnergyDepCalo` also contains the energy deposited by optical photons (about 20 keV for a 20 GeV shower), which Geant4 does not take from the parent particle (issue #44). The formula assumes one primary particle per event, because `PrimaryParticleEnergy` describes only the first one.
 
 `EBal_Esc*` and `EBal_Neutrinos` describe the same escaping particles as `EscapedEnergyl`, `EscapedEnergyd` and `BackscatterEnergy` (which use the kinetic energy and do not see tracks leaving through the world boundary): do not add the two sets together.
 

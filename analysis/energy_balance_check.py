@@ -2,7 +2,8 @@
 """Check the per-event energy balance of a HidraSim output file.
 
 EnergyDepCalo + PSEnergy + sum(VecLeakCounter) + sum(EBal_*)
-    = PrimaryParticleEnergy + m_extra   (2 m_e for e+, mass for mesons/muons)
+    = PrimaryParticleEnergy + m_extra   (m_extra = A - K, see AvailableEnergy
+      in src/DREMTubesEventAction.cc: 2 m_e for e+, mass for mesons/muons)
 
 Usage: python3 energy_balance_check.py file.root [--tol 1e-5]
 Needs uproot and numpy. Assumes one primary particle per event.
@@ -17,7 +18,11 @@ import uproot
 M_E = 0.51099895
 EXTRA = {-11: 2 * M_E, 13: 105.6583755, -13: 105.6583755,
          211: 139.57039, -211: 139.57039, 111: 134.9768,
-         321: 493.677, -321: 493.677, 22: 0.0}
+         321: 493.677, -321: 493.677, 130: 497.611, 22: 0.0,
+         # antibaryons: m + m_p (annihilation); hyperons: m - m_p
+         -2212: 2 * 938.27208816, -2112: 939.56542052 + 938.27208816,
+         3122: 1115.683 - 938.27208816}
+KNOWN = set(EXTRA) | {11, 2212, 2112}
 
 
 def main():
@@ -33,6 +38,9 @@ def main():
     a = tree.arrays(names + ["EnergyDepCalo", "PSEnergy", "VecLeakCounter",
                              "PrimaryParticleEnergy", "PrimaryPDGID"], library="np")
 
+    unknown = set(int(p) for p in a["PrimaryPDGID"]) - KNOWN
+    if unknown:
+        print(f"warning: m_extra unknown for PDG {sorted(unknown)}, using 0", file=sys.stderr)
     available = a["PrimaryParticleEnergy"] + np.array([EXTRA.get(int(p), 0.0) for p in a["PrimaryPDGID"]])
     total = (a["EnergyDepCalo"] + a["PSEnergy"]
              + np.array([np.sum(v) for v in a["VecLeakCounter"]])
