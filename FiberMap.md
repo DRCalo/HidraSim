@@ -45,7 +45,7 @@ initialization they are rejected with "Illegal application state".
 ## Reference frame and conventions
 
 - Coordinates are given in the **calorimeter-surface frame**, without the test-beam
-  platform tilt (`/tbgeo/vertrot`, `/tbgeo/horizrot`), which does not affect the values.
+  platform tilt (`/tbgeo/vertrot`, `/tbgeo/horizrot`) and roll (`/tbgeo/rollrot`), which do not affect the values.
   `x` is horizontal, `y` is vertical, both in **mm**.
 - The internal 90° module rotation (`irot = true` in `DREMTubesGeoPar.hh`) **is** applied
   to `x` / `y`: a fiber at module-local offset `(lx, ly)` is written at

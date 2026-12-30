@@ -189,12 +189,13 @@ The vector lengths depend on the geometry selected in `include/DREMTubesGeoPar.h
 ## How to
 
 ### Rotate and shift calorimeter
-Note: the test-beam simulated platform can be shifted in x and y directions as in the actual configuration. The platform can also rotate around its center (the horizontal rotation). The housing containing the calorimeter can the lifted up from its back side creating a spin around its front face (the vertical rotation). By default, such parameters are set to zero. They are configurable via the UI macro card before the run is initialized as:
+Note: the test-beam simulated platform can be shifted in x and y directions as in the actual configuration. The platform can also rotate around its center (the horizontal rotation). The housing containing the calorimeter can the lifted up from its back side creating a spin around its front face (the vertical rotation). The calorimeter can also be rolled about its own long axis (`rollrot`, a right-handed rotation about +z, the beam direction), e.g. to reproduce a surveyed roll; the roll is applied first, so the full rotation is `R = rotY(-horizrot) * rotX(-vertrot) * rotZ(rollrot)`. By default, such parameters are set to zero. They are configurable via the UI macro card before the run is initialized as:
    ```
    /tbgeo/xshift <> [<Unit>]
    /tbgeo/yshift <> [<Unit>]
    /tbgeo/horizrot <> [<Unit>]
    /tbgeo/vertrot <> [<Unit>]
+   /tbgeo/rollrot <> [<Unit>]
    ```
 
 ### Build, compile and execute on Mac/Linux

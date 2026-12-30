@@ -233,6 +233,7 @@ Json GetGeometry(const DREMTubesDetectorConstruction& detector)
         {"y_shift_mm", detector.GetConstructedYshift() / mm},
         {"horizontal_rotation_deg", detector.GetConstructedOrzrot() / deg},
         {"vertical_rotation_deg", detector.GetConstructedVerrot() / deg},
+        {"roll_rotation_deg", detector.GetConstructedRollrot() / deg},
         {"ancillary_volumes", {
             {"preshower", PreShowerIn},
             {"lateral_leakage", LeakageCounterIn && NofLeakCounterLayers > 0},
